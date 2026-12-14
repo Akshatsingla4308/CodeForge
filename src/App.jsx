@@ -4,7 +4,7 @@ import { MotionConfig } from "motion/react";
 import { Terminal } from "lucide-react";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./hooks/useAuth";
-import { Navbar } from "./components/Navbar";
+import { AppShell } from "./components/Navbar";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ToastContainer } from "./components/ui/ToastContainer";
 import { SkeletonLoader } from "./components/ui/SkeletonLoader";
@@ -75,7 +75,7 @@ function RouteLoadingFallback() {
 function AppContent() {
   const { user } = useAuth();
   const location = useLocation();
-  const isEditorWorkspace =
+  const isFullViewportRoute =
     location.pathname.startsWith("/problem/") || /^\/tests\/[^/]+/.test(location.pathname);
   const [customQuestions, setCustomQuestions] = useState(() => {
     try {
@@ -131,176 +131,180 @@ function AppContent() {
     setQuestions((prev) => prev.filter((q) => q.id !== id));
   };
 
+  const routeContent = (
+    <Suspense fallback={<RouteLoadingFallback />}>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<LandingPage questions={questions} />} />
+        <Route path="/login" element={<SignIn />} />
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/register" element={<SignUp />} />
+        <Route path="/signup" element={<SignUp />} />
+
+        {/* Protected Student & Examination Routes */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard questions={questions} languages={languages} topics={topics} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/practice"
+          element={
+            <ProtectedRoute>
+              <PracticeLanguagesPage questions={questions} languages={languages} topics={topics} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/practice/:language"
+          element={
+            <ProtectedRoute>
+              <PracticeTopicsPage questions={questions} languages={languages} topics={topics} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/practice/:language/:topic"
+          element={
+            <ProtectedRoute>
+              <PracticeTopicsPage questions={questions} languages={languages} topics={topics} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/problem/:questionId"
+          element={
+            <ProtectedRoute>
+              <ProblemWorkspace
+                questions={questions}
+                activeQuestionId={activeQuestionId}
+                setActiveQuestionId={setActiveQuestionId}
+              />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/problems"
+          element={
+            <ProtectedRoute>
+              <Problems questions={questions} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tests"
+          element={
+            <ProtectedRoute>
+              <PracticeTestsPage practiceTests={practiceTests} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tests/:testId"
+          element={
+            <ProtectedRoute>
+              <PracticeTestRunner questions={questions} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/results/:attemptId"
+          element={
+            <ProtectedRoute>
+              <TestResultsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/submissions"
+          element={
+            <ProtectedRoute>
+              <SubmissionsPage questions={questions} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/bookmarks"
+          element={
+            <ProtectedRoute>
+              <BookmarksPage questions={questions} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile questions={questions} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminPortal
+                questions={questions}
+                onAddQuestion={handleAddQuestion}
+                onDeleteQuestion={handleDeleteQuestion}
+                isAdminUnlocked={isAdminUnlocked}
+                setIsAdminUnlocked={setIsAdminUnlocked}
+              />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Explicit 404 Route */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
+  );
+
+  const footerNode = (
+    <footer className="footer">
+      <div className="footer-brand">
+        <Terminal size={14} color="#f97316" />
+        <span>CodeForge &bull; Chitkara FEE-II Coding &amp; Assessment Platform</span>
+      </div>
+
+      <div className="status-indicator">
+        <span className="status-dot" />
+        Server-Proxied Judge0 Sandbox
+      </div>
+    </footer>
+  );
+
+  if (user && isFullViewportRoute) {
+    return (
+      <div className="app-container">
+        <ToastContainer />
+        {routeContent}
+      </div>
+    );
+  }
+
   return (
-    <div className={`app-container ${user && !isEditorWorkspace ? "has-mobile-dock" : ""}`.trim()}>
-      {!isEditorWorkspace && (
-        <div className="cf-mesh" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
-      <Navbar isAdminUnlocked={isAdminUnlocked} isEditorWorkspace={isEditorWorkspace} />
+    <>
       <ToastContainer />
-
-      <main style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<LandingPage questions={questions} />} />
-            <Route path="/login" element={<SignIn />} />
-            <Route path="/signin" element={<SignIn />} />
-            <Route path="/register" element={<SignUp />} />
-            <Route path="/signup" element={<SignUp />} />
-
-            {/* Protected Student & Examination Routes */}
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard questions={questions} languages={languages} topics={topics} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/practice"
-              element={
-                <ProtectedRoute>
-                  <PracticeLanguagesPage questions={questions} languages={languages} topics={topics} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/practice/:language"
-              element={
-                <ProtectedRoute>
-                  <PracticeTopicsPage questions={questions} languages={languages} topics={topics} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/practice/:language/:topic"
-              element={
-                <ProtectedRoute>
-                  <PracticeTopicsPage questions={questions} languages={languages} topics={topics} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/problem/:questionId"
-              element={
-                <ProtectedRoute>
-                  <ProblemWorkspace
-                    questions={questions}
-                    activeQuestionId={activeQuestionId}
-                    setActiveQuestionId={setActiveQuestionId}
-                  />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/problems"
-              element={
-                <ProtectedRoute>
-                  <Problems questions={questions} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/tests"
-              element={
-                <ProtectedRoute>
-                  <PracticeTestsPage practiceTests={practiceTests} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/tests/:testId"
-              element={
-                <ProtectedRoute>
-                  <PracticeTestRunner questions={questions} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/results/:attemptId"
-              element={
-                <ProtectedRoute>
-                  <TestResultsPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/submissions"
-              element={
-                <ProtectedRoute>
-                  <SubmissionsPage questions={questions} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/bookmarks"
-              element={
-                <ProtectedRoute>
-                  <BookmarksPage questions={questions} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <Profile questions={questions} />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute>
-                  <AdminPortal
-                    questions={questions}
-                    onAddQuestion={handleAddQuestion}
-                    onDeleteQuestion={handleDeleteQuestion}
-                    isAdminUnlocked={isAdminUnlocked}
-                    setIsAdminUnlocked={setIsAdminUnlocked}
-                  />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* Explicit 404 Route */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
-      </main>
-
-      <footer className="footer">
-        <div className="footer-brand">
-          <Terminal size={16} color="#ff6a00" />
-          <span>CodeForge &bull; Chitkara FEE-II Coding &amp; Assessment Platform</span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "1.5rem" }}>
-          <div className="status-indicator">
-            <span className="status-dot" />
-            Server-Proxied Judge0 Sandbox
-          </div>
-        </div>
-      </footer>
-    </div>
+      <AppShell isAdminUnlocked={isAdminUnlocked} footer={footerNode}>
+        {routeContent}
+      </AppShell>
+    </>
   );
 }
 

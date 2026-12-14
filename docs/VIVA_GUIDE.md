@@ -21,7 +21,7 @@ Humne UI ko reusable functional components mein toda hai:
 ### 4. React Hooks Used
 - **`useState`:** Form inputs, search queries, editor buffer, timer countdown (`PracticeTestRunner.jsx`, `SignIn.jsx`).
 - **`useEffect`:** Supabase auth session listener (`AuthContext.jsx`), countdown interval timer with cleanup `clearInterval` (`PracticeTestRunner.jsx`), debounce timer (`useDebounce.js`), `AbortController` cleanup (`ProblemWorkspace.jsx`).
-- **`useRef`:** Canvas reference (`SparklesCore.jsx`), `abortRef` to cancel in-flight Axios requests without causing re-renders (`ProblemWorkspace.jsx`), `autoSubmittedRef` so exam auto-submit fires only once (`PracticeTestRunner.jsx`).
+- **`useRef`:** `abortRef` in-flight request cancellation and `splitRef` draggable IDE pane width calculations (`ProblemWorkspace.jsx`), `profileRef` outside-click dropdown closure (`Navbar.jsx`), and `autoSubmittedRef` single exam auto-submit guard (`PracticeTestRunner.jsx`).
 - **`useMemo`:** Expensive dashboard statistics (`useDashboardStats.js`), filtered/sorted/paginated question lists (`PracticeTopicsPage.jsx`, `Problems.jsx`).
 - **`useCallback`:** Memoized execution handlers & auth actions (`AuthContext.jsx`, `ProblemWorkspace.jsx`, `PracticeTestRunner.jsx`) taaki child re-renders prevent hon.
 
@@ -114,8 +114,8 @@ Corbel design system se inspire ho kar small single-purpose components (`GlassCa
 - **`ActivityHeatmap.jsx`:** GitHub-style 12-week Mon–Sun activity grid (`activityHeatmap`) jo har din ke actual submissions + test attempts aur tooltip dikhata hai.
 - **`DifficultyDonut.jsx`:** SVG concentric arcs (`Easy`/`Medium`/`Hard`) with hover/click slice isolation. New empty accounts par `0/total` aur published catalog count clearly alag dikhata hai.
 
-### 28. Responsive Floating & Mobile Bottom Navigation (`src/components/Navbar.jsx`, `src/App.jsx`)
-Desktop (`> 1180px`) par rounded pill navbar hai jisme `layoutId="cf-nav-active-pill"` active link par glide karta hai. Mobile/tablet (`<= 1180px`) par bottom mein compact floating dock (`Home`, `Practice`, `Tests`, `Saved`, `More`) aata hai, jo `/problem/:questionId` aur `/tests/:testId` par auto-hide ho jaata hai taaki Run/Submit buttons kabhi cover na hon.
+### 28. Collapsible Sidebar, Account Dropdown & Full-Viewport Workspace (`src/components/Navbar.jsx`, `src/App.jsx`, `src/components/ProblemWorkspace.jsx`)
+Authenticated pages `AppShell` layout use karti hain jisme collapsible desktop left sidebar (232px / 64px) aur topbar Profile dropdown (`Profile & Settings`, `Sign Out`, plus conditional `Admin Portal`) hota hai. Route-derived state (`openMobilePath === location.pathname`) se navigation par menus automatically close ho jaate hain bina effect cascading ke, aur `<= 1024px` par responsive drawer aur resize sync kaam karta hai. `/problem/:questionId` aur `/tests/:testId` full-viewport routes ke taur par bypass hote hain taaki coding editor aur exam timer ko maximum screen space mile.
 
 ---
 
@@ -219,9 +219,11 @@ Desktop (`> 1180px`) par rounded pill navbar hai jisme `layoutId="cf-nav-active-
     **A:** `useDashboardStats.js` aaj se pichle 12 Mondays back count karke 12×7 (84 days) ke local date keys (`YYYY-MM-DD`) banata hai aur har day ke `submissions` + `testAttempts` map karta hai.
 49. **Q: Naye user (0 submissions) ke liye `DifficultyDonut` aur `CodingActivityChart` galat progress toh nahi dikhate?**  
     **A:** Nahi — empty state mein `CodingActivityChart` `0 submissions` aur `DifficultyDonut` `0/20`, `0/25`, `0/8` solved clearly dikhata hai; koi fake numbers generate nahi hote.
-50. **Q: Mobile floating bottom dock ko Coding Workspace aur Test Runner pages par hide kyun kiya hai?**  
-    **A:** Taaki choti mobile screens par floating bottom navigation bar kabhi **Run Code**, **Submit Code**, ya **Save/Submit Exam** buttons ko cover na kare (`isEditorWorkspace` check in `src/App.jsx` & `Navbar.jsx`).
+50. **Q: Coding Workspace aur Practice Exam pages par outer sidebar hide kyun kiya gaya hai?**  
+    **A:** Taaki Monaco Editor, Locked Driver strips, Test Console, aur Practice Exam controls ko full viewport width aur distraction-free IDE focus mile (`isFullViewportRoute` check in `src/App.jsx`).
 51. **Q: React component reusability Project mein kahan-kahan dikhti hai?**  
-    **A:** `PerformanceGauge` Dashboard aur `TestResultsPage` dono mein reuse hota hai; `AnimatedTabs` 5 pages par filter pills ke liye reuse hota hai; `CodeEditorPanel` practice aur exam dono mein reuse hota hai; aur `GlassCard`/`ProgressBar` poori app mein reuse hote hain.
-52. **Q: Corbel UI adaptation ke time original author credit/license kaise respect kiya?**  
-    **A:** Har extracted/adapted UI component file (`src/components/ui/*.jsx`) ke top par *Corbel by Code and Chill* attribution comment rakha gaya hai aur irrelevant e-commerce business logic completely remove kar di gayi hai.
+    **A:** `PerformanceGauge` Dashboard aur `TestResultsPage` dono mein reuse hota hai; `AnimatedTabs` filtering/analytics views mein reuse hota hai; `CodeEditorPanel` practice aur exam dono mein reuse hota hai; aur `FormattedInlineText`, `GlassCard`, `ProgressBar` poori app mein reuse hote hain.
+52. **Q: Inline code formatting (`FormattedInlineText`) mein `dangerouslySetInnerHTML` kyun avoid kiya gaya?**  
+    **A:** XSS security ke liye `src/utils/formatText.jsx` plain string ko regex se split karke safely JSX `<code>` elements render karta hai bina raw HTML injection ke.
+53. **Q: Corbel UI adaptation ke time original author credit/license kaise respect kiya?**  
+    **A:** Har extracted/adapted dashboard chart/metric component (`src/components/ui/*.jsx`) ke top par *Corbel by Code and Chill* attribution comment rakha gaya hai aur unrelated e-commerce logic completely hata di gayi hai.

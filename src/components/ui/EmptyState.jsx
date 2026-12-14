@@ -12,22 +12,22 @@ export const EmptyState = ({
 }) => {
   return (
     <div className="dashboard-empty-state">
-      <div className="feature-icon-wrapper" style={{ marginBottom: "0.85rem" }}>
-        <Icon size={22} />
+      <div className="feature-icon-wrapper" style={{ color: "var(--text-muted)", marginBottom: "0.75rem" }}>
+        <Icon size={18} />
       </div>
-      <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "#fff" }}>{title}</h3>
+      <h3 style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--text-main)" }}>{title}</h3>
       {description && (
-        <p style={{ fontSize: "0.86rem", color: "var(--text-muted)", marginTop: "0.35rem", textAlign: "center", maxWidth: "400px" }}>
+        <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: "0.3rem", maxWidth: "380px" }}>
           {description}
         </p>
       )}
       {actionLabel && actionTo && (
-        <Link to={actionTo} className="btn-primary" style={{ marginTop: "1rem", fontSize: "0.86rem", textDecoration: "none" }}>
+        <Link to={actionTo} className="btn-primary" style={{ marginTop: "0.9rem", fontSize: "0.82rem" }}>
           {actionLabel}
         </Link>
       )}
       {actionLabel && onAction && !actionTo && (
-        <button type="button" className="btn-primary" onClick={onAction} style={{ marginTop: "1rem", fontSize: "0.86rem" }}>
+        <button type="button" className="btn-primary" onClick={onAction} style={{ marginTop: "0.9rem", fontSize: "0.82rem" }}>
           {actionLabel}
         </button>
       )}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { useParams, useLocation, Link } from "react-router-dom";
+import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import {
   Info,
   Bookmark,
@@ -9,7 +9,14 @@ import {
   CheckCircle2,
   ArrowLeft,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Play,
+  Send,
+  RotateCcw,
+  XCircle,
+  User,
+  LogOut,
+  LayoutDashboard
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
@@ -17,6 +24,7 @@ import { runPublicTestCases, submitSolutionToJudge } from "../services/execution
 import { CodeEditorPanel } from "./CodeEditorPanel";
 import { TestCaseResultsPanel } from "./TestCaseResultsPanel";
 import { ConfirmModal } from "./ui/ConfirmModal";
+import { FormattedInlineText } from "../utils/formatText";
 
 function resolveStarterCode(question, lang) {
   if (!question) return "";
@@ -36,7 +44,7 @@ function resolveStarterCode(question, lang) {
 export const ProblemWorkspace = ({ questions = [], activeQuestionId, setActiveQuestionId }) => {
   const { questionId: routeQuestionId } = useParams();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   const bookmarks = useAppStore((s) => s.bookmarks);
   const savedCodeMap = useAppStore((s) => s.savedCodeMap);
@@ -99,6 +107,7 @@ export const ProblemWorkspace = ({ questions = [], activeQuestionId, setActiveQu
       supportedLanguages={supportedLanguages}
       onSelectLanguage={setSelectedLangOverride}
       user={user}
+      logout={logout}
       bookmarks={bookmarks}
       savedCodeMap={savedCodeMap}
       submissions={submissions}
@@ -117,6 +126,7 @@ const ProblemWorkspaceInner = ({
   supportedLanguages,
   onSelectLanguage,
   user,
+  logout,
   bookmarks,
   savedCodeMap,
   submissions,
@@ -126,6 +136,7 @@ const ProblemWorkspaceInner = ({
   recordSubmission,
   addToast
 }) => {
+  const navigate = useNavigate();
   const [code, setCode] = useState(() => {
     const saved = useAppStore.getState().savedCodeMap[`${currentQuestion.id}::${selectedLang}`];
     return saved ? saved.code : resolveStarterCode(currentQuestion, selectedLang);
@@ -139,16 +150,40 @@ const ProblemWorkspaceInner = ({
   const [lastAction, setLastAction] = useState("run");
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
+  // Draggable split divider state (default 39% left / 61% right)
+  const [leftWidthPct, setLeftWidthPct] = useState(39);
+  const [isDragging, setIsDragging] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const splitRef = useRef(null);
   const abortRef = useRef(null);
 
   const draftKey = `${currentQuestion.id}::${selectedLang}`;
   const activeDraft = savedCodeMap[draftKey] || null;
+  const isBusy = isRunning || isSubmitting;
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!isDragging) return undefined;
+    const onMove = (e) => {
+      const box = splitRef.current?.getBoundingClientRect();
+      if (!box || !box.width) return;
+      const pct = ((e.clientX - box.left) / box.width) * 100;
+      setLeftWidthPct(Math.max(28, Math.min(58, pct)));
+    };
+    const onUp = () => setIsDragging(false);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, [isDragging]);
 
   const isBookmarked = useMemo(
     () => Boolean(currentQuestion && bookmarks.some((b) => b.questionId === currentQuestion.id)),
@@ -265,91 +300,209 @@ const ProblemWorkspaceInner = ({
     addToast("Saved draft removed and starter code restored", "info");
   }, [currentQuestion, user, removeCodeDraft, selectedLang, addToast]);
 
+  const backHref = currentQuestion.topicId
+    ? `/practice/${currentQuestion.languageId || "java"}/${currentQuestion.topicId}`
+    : "/problems";
+
+  const userInitial = (user?.name || "S").charAt(0).toUpperCase();
+
   return (
-    <div className="workspace-layout">
-      {/* Breadcrumb & Quick Back Header */}
-      <div className="workspace-top-bar">
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <Link
-            to={`/practice/${currentQuestion.languageId || "java"}/${currentQuestion.topicId || ""}`}
-            className="btn-secondary"
-            style={{ padding: "0.38rem 0.75rem", fontSize: "0.82rem", textDecoration: "none" }}
-          >
-            <ArrowLeft size={14} />
-            Back to {currentQuestion.topicName || "Problems"}
+    <div className="ide-workspace">
+      {/* Unified Compact IDE Top Toolbar */}
+      <header className="ide-topbar">
+        <div className="ide-topbar-left">
+          <Link to={backHref} className="ide-back-link">
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>{currentQuestion.topicName || "Problems"}</span>
           </Link>
-          <span className="badge badge-lang">{currentQuestion.language}</span>
-          <span className="badge badge-soon">{currentQuestion.topicName || "General"}</span>
-          <span className="badge badge-soon">{currentQuestion.marks || 5} Marks</span>
+
+          <span className="ide-divider-v" aria-hidden="true" />
+
+          <h1 className="ide-title-crumb" title={currentQuestion.title}>
+            {currentQuestion.title}
+          </h1>
+
+          <span
+            className={`badge ${
+              currentQuestion.difficulty === "Easy"
+                ? "badge-easy"
+                : currentQuestion.difficulty === "Medium"
+                ? "badge-medium"
+                : "badge-hard"
+            }`}
+          >
+            {currentQuestion.difficulty}
+          </span>
+
+          <span className="badge badge-lang hide-sm">{selectedLang}</span>
+
+          {isSolved && (
+            <span className="badge badge-easy hide-sm">
+              <CheckCircle2 size={11} /> Solved
+            </span>
+          )}
         </div>
 
-        <button
-          type="button"
-          className={`btn-secondary ${isBookmarked ? "is-bookmarked" : ""}`}
-          onClick={() => user?.id && toggleBookmark(user.id, currentQuestion.id)}
-          style={{ padding: "0.4rem 0.85rem", fontSize: "0.82rem" }}
-        >
-          {isBookmarked ? <BookmarkCheck size={15} color="#ff6a00" /> : <Bookmark size={15} />}
-          <span>{isBookmarked ? "Bookmarked" : "Bookmark"}</span>
-        </button>
-      </div>
+        <div className="ide-topbar-actions">
+          <span className="ide-save-pill hide-sm">
+            {activeDraft ? "Saved draft" : `${currentQuestion.marks || 5} marks`}
+          </span>
 
-      {/* Main Split Workspace */}
-      <div className="workspace-panels-wide">
-        {/* Left Panel: Problem Statement, Examples, Constraints, Hints, Submissions */}
-        <div className="panel-card">
-          <div className="panel-header" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
-            <div className="tab-pills-inline">
+          <button
+            type="button"
+            className={`btn-icon-subtle ${isBookmarked ? "is-bookmarked" : ""}`}
+            onClick={() => user?.id && toggleBookmark(user.id, currentQuestion.id)}
+            aria-label={isBookmarked ? "Remove bookmark" : "Bookmark question"}
+            title={isBookmarked ? "Bookmarked" : "Bookmark question"}
+          >
+            {isBookmarked ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+          </button>
+
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setConfirmResetOpen(true)}
+            disabled={isBusy}
+            style={{ height: "30px", padding: "0 0.65rem", fontSize: "0.78rem" }}
+            title="Reset code to starter template"
+          >
+            <RotateCcw size={13} />
+            <span className="hide-sm">Reset</span>
+          </button>
+
+          {isBusy ? (
+            <button
+              type="button"
+              className="btn-danger"
+              onClick={() => {
+                abortRef.current?.abort();
+                setIsRunning(false);
+                setIsSubmitting(false);
+                addToast("Execution cancelled", "info");
+              }}
+              style={{ height: "30px", padding: "0 0.75rem", fontSize: "0.78rem" }}
+            >
+              <XCircle size={13} />
+              <span>Cancel</span>
+            </button>
+          ) : (
+            <>
               <button
                 type="button"
-                className={`tab-pill-sm ${leftTab === "description" ? "active" : ""}`}
+                className="btn-secondary"
+                onClick={() => handleRunOrSubmit("run")}
+                style={{ height: "30px", padding: "0 0.75rem", fontSize: "0.78rem" }}
+              >
+                <Play size={13} />
+                <span>Run Code</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => handleRunOrSubmit("submit")}
+                style={{ height: "30px", padding: "0 0.85rem", fontSize: "0.78rem" }}
+              >
+                <Send size={13} />
+                <span>Submit Code</span>
+              </button>
+            </>
+          )}
+
+          {user && (
+            <div className="cf-profile-wrap">
+              <button
+                type="button"
+                className="cf-profile-trigger"
+                onClick={() => setMenuOpen((p) => !p)}
+                aria-expanded={menuOpen}
+                aria-label="Account menu"
+                style={{ height: "30px" }}
+              >
+                <span className="cf-profile-avatar">{userInitial}</span>
+                <ChevronDown size={13} color="#71717a" />
+              </button>
+              {menuOpen && (
+                <div className="cf-profile-menu" onMouseLeave={() => setMenuOpen(false)}>
+                  <div className="cf-profile-menu-head">
+                    <div style={{ fontWeight: 600, fontSize: "0.82rem", color: "#fafafa" }}>{user.name}</div>
+                    <div style={{ fontSize: "0.72rem", color: "#71717a" }}>{user.email}</div>
+                  </div>
+                  <Link
+                    to="/dashboard"
+                    className="cf-profile-menu-item"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <LayoutDashboard size={14} /> Dashboard
+                  </Link>
+                  <Link
+                    to="/profile"
+                    className="cf-profile-menu-item"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <User size={14} /> Profile &amp; Settings
+                  </Link>
+                  <button
+                    type="button"
+                    className="cf-profile-menu-item is-danger"
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      await logout();
+                      navigate("/login", { replace: true });
+                    }}
+                  >
+                    <LogOut size={14} /> Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Main Split IDE Workspace */}
+      <div ref={splitRef} className="ide-split-container">
+        {/* Left Problem Panel (~39% default width) */}
+        <section className="ide-left-pane" style={{ width: `${leftWidthPct}%` }}>
+          <div className="ide-pane-tabs">
+            <div className="ide-tabs-list" role="tablist" aria-label="Problem sections">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={leftTab === "description"}
+                className={`ide-tab-btn ${leftTab === "description" ? "active" : ""}`}
                 onClick={() => setLeftTab("description")}
               >
-                <Info size={13} /> Problem
+                <Info size={13} /> Description
               </button>
               <button
                 type="button"
-                className={`tab-pill-sm ${leftTab === "hints" ? "active" : ""}`}
+                role="tab"
+                aria-selected={leftTab === "hints"}
+                className={`ide-tab-btn ${leftTab === "hints" ? "active" : ""}`}
                 onClick={() => setLeftTab("hints")}
               >
                 <Lightbulb size={13} /> Hints ({currentQuestion.hints?.length || 0})
               </button>
               <button
                 type="button"
-                className={`tab-pill-sm ${leftTab === "submissions" ? "active" : ""}`}
+                role="tab"
+                aria-selected={leftTab === "submissions"}
+                className={`ide-tab-btn ${leftTab === "submissions" ? "active" : ""}`}
                 onClick={() => setLeftTab("submissions")}
               >
                 <History size={13} /> History ({questionSubmissions.length})
               </button>
             </div>
-
-            <div style={{ display: "flex", gap: "0.4rem", alignItems: "center" }}>
-              {isSolved && (
-                <span className="badge badge-easy">
-                  <CheckCircle2 size={12} /> Solved
-                </span>
-              )}
-              <span
-                className={`badge ${
-                  currentQuestion.difficulty === "Easy"
-                    ? "badge-easy"
-                    : currentQuestion.difficulty === "Medium"
-                    ? "badge-medium"
-                    : "badge-hard"
-                }`}
-              >
-                {currentQuestion.difficulty}
-              </span>
-            </div>
           </div>
 
-          <div className="panel-body">
+          <div className="ide-scroll-body">
             {leftTab === "description" && (
               <>
                 <div className="detail-block">
-                  <h1 style={{ fontSize: "1.3rem", fontWeight: 800, color: "#fff" }}>
+                  <h2 style={{ fontSize: "1.18rem", fontWeight: 600, color: "#fafafa", letterSpacing: "-0.02em" }}>
                     {currentQuestion.title}
-                  </h1>
+                  </h2>
                   {currentQuestion.functionSignature && (
                     <code className="signature-pill">{currentQuestion.functionSignature}</code>
                   )}
@@ -357,14 +510,16 @@ const ProblemWorkspaceInner = ({
 
                 <div className="detail-block">
                   <div className="detail-label">Problem Statement</div>
-                  <p className="detail-text">{currentQuestion.description}</p>
+                  <p className="detail-text">
+                    <FormattedInlineText text={currentQuestion.description} />
+                  </p>
                 </div>
 
                 {currentQuestion.inputFormat && (
                   <div className="detail-block">
                     <div className="detail-label">Input Format</div>
                     <pre className="detail-text" style={{ whiteSpace: "pre-wrap", fontFamily: "inherit" }}>
-                      {currentQuestion.inputFormat}
+                      <FormattedInlineText text={currentQuestion.inputFormat} />
                     </pre>
                   </div>
                 )}
@@ -372,7 +527,9 @@ const ProblemWorkspaceInner = ({
                 {currentQuestion.outputFormat && (
                   <div className="detail-block">
                     <div className="detail-label">Output Format</div>
-                    <p className="detail-text">{currentQuestion.outputFormat}</p>
+                    <p className="detail-text">
+                      <FormattedInlineText text={currentQuestion.outputFormat} />
+                    </p>
                   </div>
                 )}
 
@@ -385,18 +542,24 @@ const ProblemWorkspaceInner = ({
 
                 {(currentQuestion.publicTestCases || []).map((tc, i) => (
                   <div key={tc.id || i} className="sample-example-box">
-                    <div className="detail-label">Example {i + 1}</div>
-                    <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: "0.35rem" }}>
-                      <strong>Input:</strong>
-                      <pre className="code-box" style={{ marginTop: "0.25rem" }}>{tc.displayInput || tc.stdin || "None"}</pre>
+                    <div className="detail-label" style={{ marginBottom: "0.5rem" }}>
+                      Example {i + 1}
                     </div>
-                    <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: "0.45rem" }}>
-                      <strong>Output:</strong>
-                      <pre className="code-box" style={{ marginTop: "0.25rem" }}>{tc.expectedOutput}</pre>
+                    <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                      <span>Input</span>
+                      <pre className="code-box" style={{ marginTop: "0.25rem" }}>
+                        {tc.displayInput || tc.stdin || "None"}
+                      </pre>
+                    </div>
+                    <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.5rem" }}>
+                      <span>Output</span>
+                      <pre className="code-box" style={{ marginTop: "0.25rem" }}>
+                        {tc.expectedOutput}
+                      </pre>
                     </div>
                     {tc.explanation && (
-                      <div style={{ fontSize: "0.82rem", color: "var(--text-dim)", marginTop: "0.4rem" }}>
-                        <strong>Explanation:</strong> {tc.explanation}
+                      <div style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginTop: "0.45rem" }}>
+                        <FormattedInlineText text={tc.explanation} />
                       </div>
                     )}
                   </div>
@@ -405,7 +568,7 @@ const ProblemWorkspaceInner = ({
             )}
 
             {leftTab === "hints" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
                 {(currentQuestion.hints || []).length > 0 ? (
                   currentQuestion.hints.map((hint, idx) => (
                     <div key={idx} className="hint-accordion">
@@ -417,7 +580,11 @@ const ProblemWorkspaceInner = ({
                         <span>Hint {idx + 1}</span>
                         {openHintIdx === idx ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                       </button>
-                      {openHintIdx === idx && <p className="hint-body">{hint}</p>}
+                      {openHintIdx === idx && (
+                        <p className="hint-body">
+                          <FormattedInlineText text={hint} />
+                        </p>
+                      )}
                     </div>
                   ))
                 ) : (
@@ -427,7 +594,7 @@ const ProblemWorkspaceInner = ({
             )}
 
             {leftTab === "submissions" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                 {questionSubmissions.length > 0 ? (
                   questionSubmissions.map((sub) => (
                     <div key={sub.id} className="submission-mini-row">
@@ -440,7 +607,7 @@ const ProblemWorkspaceInner = ({
                             {sub.passedCount}/{sub.totalCount} cases
                           </span>
                         </div>
-                        <div style={{ fontSize: "0.75rem", color: "var(--text-dim)", marginTop: "0.25rem" }}>
+                        <div style={{ fontSize: "0.74rem", color: "var(--text-dim)", marginTop: "0.2rem" }}>
                           {sub.language} &bull; {new Date(sub.createdAt).toLocaleString()}
                         </div>
                       </div>
@@ -453,7 +620,7 @@ const ProblemWorkspaceInner = ({
                             addToast("Loaded submission code into editor", "info");
                           }
                         }}
-                        style={{ padding: "0.3rem 0.65rem", fontSize: "0.76rem" }}
+                        style={{ padding: "0.28rem 0.6rem", fontSize: "0.75rem" }}
                       >
                         Load Code
                       </button>
@@ -467,32 +634,50 @@ const ProblemWorkspaceInner = ({
               </div>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Right + Bottom Panel: Monaco Function Editor + Test Case Results */}
-        <div className="panel-card">
-          <CodeEditorPanel
-            question={currentQuestion}
-            language={selectedLang}
-            supportedLanguages={supportedLanguages}
-            onLanguageChange={onSelectLanguage}
-            code={code}
-            onChange={setCode}
-            onRun={() => handleRunOrSubmit("run")}
-            onSubmit={() => handleRunOrSubmit("submit")}
-            onReset={() => setConfirmResetOpen(true)}
-            onSaveDraft={handleSaveDraft}
-            onDeleteDraft={handleDeleteDraft}
-            hasSavedDraft={Boolean(activeDraft)}
-            isRunning={isRunning}
-            isSubmitting={isSubmitting}
-            onCancelExecution={() => {
-              abortRef.current?.abort();
-              setIsRunning(false);
-              setIsSubmitting(false);
-              addToast("Execution cancelled", "info");
-            }}
-          />
+        {/* Draggable Split Divider */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize problem and editor panels"
+          tabIndex={0}
+          className={`ide-resizer ${isDragging ? "is-dragging" : ""}`}
+          onPointerDown={() => setIsDragging(true)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") setLeftWidthPct((p) => Math.max(28, p - 2));
+            if (e.key === "ArrowRight") setLeftWidthPct((p) => Math.min(58, p + 2));
+          }}
+        />
+
+        {/* Right Panel: Editor + Collapsible Test Results Console (~61% default width) */}
+        <section className="ide-right-pane" style={{ flex: 1 }}>
+          <div className="ide-editor-section">
+            <CodeEditorPanel
+              question={currentQuestion}
+              language={selectedLang}
+              supportedLanguages={supportedLanguages}
+              onLanguageChange={onSelectLanguage}
+              code={code}
+              onChange={setCode}
+              onRun={() => handleRunOrSubmit("run")}
+              onSubmit={() => handleRunOrSubmit("submit")}
+              onReset={() => setConfirmResetOpen(true)}
+              onSaveDraft={handleSaveDraft}
+              onDeleteDraft={handleDeleteDraft}
+              hasSavedDraft={Boolean(activeDraft)}
+              isRunning={isRunning}
+              isSubmitting={isSubmitting}
+              editorHeight="100%"
+              hideTopActions={true}
+              onCancelExecution={() => {
+                abortRef.current?.abort();
+                setIsRunning(false);
+                setIsSubmitting(false);
+                addToast("Execution cancelled", "info");
+              }}
+            />
+          </div>
 
           <TestCaseResultsPanel
             result={runResult}
@@ -501,7 +686,7 @@ const ProblemWorkspaceInner = ({
             isSubmitting={isSubmitting}
             onRetry={() => handleRunOrSubmit(lastAction)}
           />
-        </div>
+        </section>
       </div>
 
       <ConfirmModal

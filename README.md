@@ -34,11 +34,12 @@ Many beginners lose time fighting local JDK setups, `Scanner` boilerplate input 
   - **CE-Style Practice Tests (25 Marks):** 5 MCQs (1 mark each) + 2 coding problems (5 marks each) + 1 coding problem (10 marks).
   - **Topic Mini Tests** and **Mixed-Topic Practice Tests**.
   - Configurable countdown timer, question palette, Save Answer, confirmation modal, auto-submit at `00:00`, server-side scoring, and proportional partial marks on hidden test cases.
-- **Corbel-Inspired Student Dashboard, Visualizations & Responsive Dock:**
-  - Animated count-up KPI cards (`MetricCard`), 31-tick `PerformanceGauge`, daily/weekly `CodingActivityChart`, 12-week GitHub-style `ActivityHeatmap`, interactive `DifficultyDonut`, and `SubmissionTable` — all driven strictly by verified database records via `useDashboardStats()` (`reduce()`, `filter()`, `map()`).
-  - Floating active-pill desktop navbar and compact mobile bottom dock (`Navbar.jsx`, automatically hidden on editor/exam views), plus `<MotionConfig reducedMotion="user">` accessibility support.
-  - Saved code drafts CRUD (`saved_code`), bookmarks with revision notes CRUD (`bookmarks`), profile updates (`profiles`), and submission history (`submissions`).
-  *(UI glassmorphism & motion patterns adapted with attribution from Corbel by Code and Chill — https://codeandchill.store/templates/corbel.)*
+- **Modern Developer UI, Workspace & Analytics:**
+  - **Linear / Cursor-Inspired Workspace (`ProblemWorkspace.jsx`, `CodeEditorPanel.jsx`, `TestCaseResultsPanel.jsx`):** Unified 48px IDE toolbar, draggable split-pane divider (`28%–58%`), `codeforge-zinc` dark Monaco theme, collapsible read-only locked header/main driver strips, and a collapsible bottom Console (`Test Cases` and `Execution Results` tabs with `Accepted — X/Y test cases passed` verdicts).
+  - **Collapsible Sidebar Navigation & Full-Viewport Modes (`Navbar.jsx`, `App.jsx`):** Collapsible left navigation rail (`AppShell`), compact Account dropdown (`Profile & Settings`, `Sign Out`), student-safe RBAC (`Admin` hidden unless authorized), mobile drawer (`<= 1024px`), and full-viewport framing on coding & exam routes.
+  - **Real Data Dashboard Visualizations:** Animated KPI cards (`MetricCard`), 31-tick `PerformanceGauge`, daily/weekly `CodingActivityChart`, 12-week GitHub-style `ActivityHeatmap`, interactive `DifficultyDonut`, topic mastery bars across 5 categorized Java sections, clickable question table (`Problems.jsx`), and `SubmissionTable` — all derived strictly from verified database records via `useDashboardStats()`.
+  - Saved code drafts CRUD (`saved_code`), bookmarks with revision notes CRUD (`bookmarks`), profile updates (`profiles`), and submission history (`submissions`), plus `<MotionConfig reducedMotion="user">` support and `FormattedInlineText` (`src/utils/formatText.jsx`) for safe monospace inline rendering.
+  *(Selected dashboard visualization primitives adapted with attribution from Corbel by Code and Chill — https://codeandchill.store/templates/corbel.)*
 - **Supabase Backend + Row Level Security:**
   - PostgreSQL schema (`supabase/migrations/001_initial_schema.sql`), strict RLS policies (`supabase/migrations/002_rls_policies.sql`), Edge Functions (`execute-code`, `submit-test`), and complete SQL seed (`supabase/seed.sql`).
   - Hidden test cases, reference solutions, and MCQ answer keys are blocked from direct client access.
@@ -47,7 +48,7 @@ Many beginners lose time fighting local JDK setups, `Scanner` boilerplate input 
 
 ## Technology Stack
 
-- **Frontend:** React 18, React Router v7, Zustand, Motion (`motion/react`), Axios, Monaco Editor (`@monaco-editor/react`), Lucide React, Glassmorphic CSS3
+- **Frontend:** React 18, React Router v7, Zustand, Motion (`motion/react`), Axios, Monaco Editor (`@monaco-editor/react`), Lucide React, Zinc Design System CSS (`Inter` + `JetBrains Mono`)
 - **Build & Tooling:** Vite 8 (Rolldown), Oxlint
 - **Backend / Database:** Supabase Auth + PostgreSQL + RLS + Deno Edge Functions, plus Vercel Serverless Functions (`api/*.js`) and local Vite API middleware (`server/`)
 - **Execution Engine:** Judge0 Cloud Engine (`https://ce.judge0.com` or custom/RapidAPI Judge0)

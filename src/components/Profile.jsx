@@ -138,20 +138,20 @@ export const Profile = ({ questions = [] }) => {
                 <div className="profile-meta-row">
                   {user?.email && (
                     <span className="profile-meta-item">
-                      <Mail size={14} color="#ff6a00" /> {user.email}
+                      <Mail size={14} color="#f97316" /> {user.email}
                     </span>
                   )}
                   {user?.rollNumber && (
                     <span className="profile-meta-item">
-                      <Hash size={14} color="#ff6a00" /> Roll: {user.rollNumber}
+                      <Hash size={14} color="#f97316" /> Roll: {user.rollNumber}
                     </span>
                   )}
                   <span className="profile-meta-item">
-                    <GraduationCap size={14} color="#ff6a00" /> {user?.semester || "3rd Semester"} &bull; {user?.university || "Chitkara University"}
+                    <GraduationCap size={14} color="#f97316" /> {user?.semester || "3rd Semester"} &bull; {user?.university || "Chitkara University"}
                   </span>
                   {user?.createdAt && (
                     <span className="profile-meta-item">
-                      <Calendar size={14} color="#ff6a00" /> Joined {user.createdAt}
+                      <Calendar size={14} color="#f97316" /> Joined {user.createdAt}
                     </span>
                   )}
                 </div>
@@ -212,7 +212,7 @@ export const Profile = ({ questions = [] }) => {
                       onClick={() => navigate(`/problem/${q.id}`)}
                       style={{ padding: "0.35rem 0.75rem", fontSize: "0.8rem" }}
                     >
-                      <Play size={12} color="#ff6a00" /> Review
+                      <Play size={12} color="#f97316" /> Review
                     </button>
                   </div>
                 ))
@@ -227,7 +227,7 @@ export const Profile = ({ questions = [] }) => {
           <div className="dashboard-panel">
             <div className="dashboard-panel-header">
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Code2 size={18} color="#ff6a00" />
+                <Code2 size={18} color="#f97316" />
                 <h2 className="dashboard-panel-title">Saved Code Drafts ({savedDraftsList.length})</h2>
               </div>
             </div>
@@ -282,7 +282,7 @@ export const Profile = ({ questions = [] }) => {
         <div className="dashboard-panel">
           <div className="dashboard-panel-header">
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <Clock size={18} color="#ff6a00" />
+              <Clock size={18} color="#f97316" />
               <h2 className="dashboard-panel-title">Recent Submissions</h2>
             </div>
             <Link to="/submissions" className="dashboard-link-sub">View All</Link>
@@ -295,9 +295,9 @@ export const Profile = ({ questions = [] }) => {
                   <div
                     className="timeline-badge-marker"
                     style={{
-                      background: sub.passed ? "rgba(34, 197, 94, 0.15)" : "rgba(255, 106, 0, 0.15)",
-                      borderColor: sub.passed ? "#22c55e" : "#ff8526",
-                      color: sub.passed ? "#22c55e" : "#ff8526"
+                      background: sub.passed ? "rgba(34, 197, 94, 0.14)" : "rgba(249, 115, 22, 0.14)",
+                      borderColor: sub.passed ? "#22c55e" : "#f97316",
+                      color: sub.passed ? "#22c55e" : "#fb923c"
                     }}
                   >
                     {sub.passed ? <CheckCircle2 size={13} /> : <Terminal size={13} />}
@@ -305,7 +305,7 @@ export const Profile = ({ questions = [] }) => {
 
                   <div className="timeline-node-content">
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem" }}>
-                      <span style={{ fontWeight: 700, color: "#fff", fontSize: "0.88rem" }}>
+                      <span style={{ fontWeight: 600, color: "var(--text-main)", fontSize: "0.86rem" }}>
                         {sub.questionTitle || sub.questionId}
                       </span>
                       <span style={{ fontSize: "0.75rem", color: "var(--text-dim)", whiteSpace: "nowrap" }}>

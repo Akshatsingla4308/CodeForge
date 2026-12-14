@@ -52,11 +52,11 @@ export const TestResultsPage = () => {
             <span className="dashboard-pill">
               {attempt.status === "auto_submitted" ? "Auto-Submitted on Timer Expiry" : "Practice Examination Report"}
             </span>
-            <h1 style={{ fontSize: "1.75rem", fontWeight: 800, color: "#fff" }}>
+            <h1 style={{ fontSize: "1.6rem", fontWeight: 700, letterSpacing: "-0.025em", color: "var(--text-main)" }}>
               {attempt.testTitle || getPracticeTestById(attempt.testId)?.title || attempt.testId}
             </h1>
-            <p style={{ color: "var(--text-muted)", fontSize: "0.88rem", marginTop: "0.35rem", display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <Clock size={14} color="#ff6a00" />
+            <p style={{ color: "var(--text-muted)", fontSize: "0.86rem", marginTop: "0.35rem", display: "flex", alignItems: "center", gap: "0.6rem" }}>
+              <Clock size={14} color="#f97316" />
               Time Spent: {mins}m {secs}s &bull; Submitted {new Date(attempt.submittedAt).toLocaleString()}
             </p>
 
@@ -85,9 +85,9 @@ export const TestResultsPage = () => {
           <div
             style={{
               padding: "1rem",
-              borderRadius: "16px",
-              background: "rgba(255,255,255,0.03)",
-              border: "1px solid rgba(255,255,255,0.07)"
+              borderRadius: "10px",
+              background: "var(--bg-black)",
+              border: "1px solid var(--border)"
             }}
           >
             <PerformanceGauge
@@ -110,16 +110,19 @@ export const TestResultsPage = () => {
         <div className="dashboard-problems-list">
           {questionResults.map((qr, idx) => (
             <div key={qr.testQuestionId || idx} className="result-breakdown-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.75rem" }}>
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.55rem", flex: "1 1 240px", minWidth: 0 }}>
                   <span className="problem-index">Q{idx + 1}</span>
                   <span className="badge badge-soon">{qr.questionType === "mcq" ? "MCQ" : "Coding"}</span>
-                  <strong style={{ color: "#fff", fontSize: "0.95rem" }}>
+                  <strong style={{ color: "var(--text-main)", fontSize: "0.94rem", fontWeight: 600 }}>
                     {qr.questionType === "mcq" ? qr.prompt : qr.title}
                   </strong>
                 </div>
 
-                <span className={`badge ${qr.awardedMarks === qr.maxMarks ? "badge-easy" : qr.awardedMarks > 0 ? "badge-medium" : "badge-hard"}`}>
+                <span
+                  className={`badge ${qr.awardedMarks === qr.maxMarks ? "badge-easy" : qr.awardedMarks > 0 ? "badge-medium" : "badge-hard"}`}
+                  style={{ flexShrink: 0 }}
+                >
                   {qr.awardedMarks} / {qr.maxMarks} Marks
                 </span>
               </div>

@@ -2,13 +2,14 @@ import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
-  Play,
   CheckCircle2,
+  Circle,
   ChevronRight,
   ChevronLeft,
   Bookmark,
   BookmarkCheck,
-  ArrowUpDown
+  ArrowUpDown,
+  Minus
 } from "lucide-react";
 import { initialQuestions } from "../data/publicQuestions";
 import { LANGUAGES } from "../data/curriculum";
@@ -19,7 +20,7 @@ import { EmptyState } from "./ui/EmptyState";
 import { AnimatedTabs } from "./ui/AnimatedTabs";
 
 const DIFFICULTY_ORDER = { Easy: 1, Medium: 2, Hard: 3 };
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
 
 export const Problems = ({ questions = [] }) => {
   const navigate = useNavigate();
@@ -104,7 +105,6 @@ export const Problems = ({ questions = [] }) => {
     <div className="problems-page-container">
       <div className="problems-header">
         <div>
-          <span className="dashboard-pill">Curated Practice Catalog</span>
           <h1 className="problems-title">Problem Archive</h1>
           <p className="problems-subtitle">
             Search, filter, sort, and bookmark verified function-based and multi-language coding problems.
@@ -113,7 +113,7 @@ export const Problems = ({ questions = [] }) => {
 
         <div className="problems-filter-bar">
           <div className="search-box">
-            <Search size={16} color="var(--text-dim)" />
+            <Search size={15} color="var(--text-dim)" />
             <input
               type="text"
               aria-label="Search challenges"
@@ -127,11 +127,11 @@ export const Problems = ({ questions = [] }) => {
             />
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
             <select
               aria-label="Filter by language"
               className="form-select"
-              style={{ padding: "0.45rem 0.75rem", fontSize: "0.84rem" }}
+              style={{ padding: "0.35rem 0.65rem", fontSize: "0.8rem" }}
               value={languageFilter}
               onChange={(e) => {
                 setLanguageFilter(e.target.value);
@@ -178,11 +178,11 @@ export const Problems = ({ questions = [] }) => {
             />
 
             <div style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-              <ArrowUpDown size={14} color="var(--text-dim)" />
+              <ArrowUpDown size={13} color="var(--text-dim)" />
               <select
                 aria-label="Sort questions"
                 className="form-select"
-                style={{ padding: "0.45rem 0.75rem", fontSize: "0.84rem" }}
+                style={{ padding: "0.35rem 0.65rem", fontSize: "0.8rem" }}
                 value={sortBy}
                 onChange={(e) => {
                   setSortBy(e.target.value);
@@ -200,110 +200,118 @@ export const Problems = ({ questions = [] }) => {
       </div>
 
       <div className="problems-meta-bar">
-        <div style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>
+        <div style={{ color: "var(--text-muted)", fontSize: "0.84rem" }}>
           Showing <strong>{filteredQuestions.length}</strong> of <strong>{safeQuestions.length}</strong> problems
         </div>
-        <div style={{ display: "flex", gap: "1rem", fontSize: "0.85rem", color: "var(--text-muted)" }}>
-          <span style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-            <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#22c55e" }} />
+        <div style={{ display: "flex", gap: "1rem", fontSize: "0.8rem", color: "var(--text-muted)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "var(--green)" }} />
             Solved: {solvedIds.size}
           </span>
-          <span style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-            <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#ff8526" }} />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "var(--orange-500)" }} />
             Attempted: {attemptedIds.size}
           </span>
         </div>
       </div>
 
+      {/* Professional Question Table */}
       {paginatedQuestions.length > 0 ? (
-        <div className="problems-list-grid">
-          {paginatedQuestions.map((q, idx) => {
-            const isSolved = solvedIds.has(q.id);
-            const isAttempted = attemptedIds.has(q.id);
-            const isBookmarked = bookmarkedIds.has(q.id);
-            const num = (safePage - 1) * PAGE_SIZE + idx + 1;
+        <div className="dashboard-panel" style={{ overflow: "hidden" }}>
+          <div className="cf-table-scroll">
+            <table className="cf-table">
+              <thead>
+                <tr>
+                  <th scope="col" style={{ width: "56px" }}>Status</th>
+                  <th scope="col">Question</th>
+                  <th scope="col" style={{ width: "110px" }}>Difficulty</th>
+                  <th scope="col">Topic</th>
+                  <th scope="col" style={{ width: "80px", textAlign: "right" }}>Marks</th>
+                  <th scope="col" style={{ width: "72px", textAlign: "right" }}>Bookmark</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedQuestions.map((q, idx) => {
+                  const isSolved = solvedIds.has(q.id);
+                  const isAttempted = attemptedIds.has(q.id);
+                  const isBookmarked = bookmarkedIds.has(q.id);
+                  const num = (safePage - 1) * PAGE_SIZE + idx + 1;
 
-            return (
-              <div key={q.id || idx} className={`problem-expanded-card ${isSolved ? "is-solved" : ""}`}>
-                <div className="problem-card-top-row">
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
-                    <span className="problem-index">#{num}</span>
-                    <h2 className="problem-card-title">{q.title}</h2>
-                    {q.topicName && <span className="badge badge-soon">{q.topicName}</span>}
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    {isSolved ? (
-                      <span className="badge badge-easy">
-                        <CheckCircle2 size={12} /> Solved
-                      </span>
-                    ) : isAttempted ? (
-                      <span className="badge badge-lang">Attempted</span>
-                    ) : null}
-
-                    <span
-                      className={`badge ${
-                        q.difficulty === "Easy"
-                          ? "badge-easy"
-                          : q.difficulty === "Medium"
-                          ? "badge-medium"
-                          : "badge-hard"
-                      }`}
+                  return (
+                    <tr
+                      key={q.id || idx}
+                      tabIndex={0}
+                      className="is-clickable"
+                      onClick={() => navigate(`/problem/${q.id}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          navigate(`/problem/${q.id}`);
+                        }
+                      }}
                     >
-                      {q.difficulty}
-                    </span>
+                      <td>
+                        {isSolved ? (
+                          <CheckCircle2 size={15} color="#22c55e" aria-label="Solved" />
+                        ) : isAttempted ? (
+                          <Minus size={15} color="#f97316" aria-label="Attempted" />
+                        ) : (
+                          <Circle size={14} color="#52525b" aria-label="Unsolved" />
+                        )}
+                      </td>
 
-                    <button
-                      type="button"
-                      className="btn-icon-subtle"
-                      onClick={() => user?.id && toggleBookmark(user.id, q.id)}
-                      aria-label={isBookmarked ? "Remove bookmark" : "Bookmark question"}
-                    >
-                      {isBookmarked ? <BookmarkCheck size={16} color="#ff6a00" /> : <Bookmark size={16} />}
-                    </button>
-                  </div>
-                </div>
+                      <td>
+                        <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
+                          <span className="problem-index">{num}.</span>
+                          <span style={{ fontWeight: 600, color: "var(--text-main)" }}>{q.title}</span>
+                        </div>
+                        <div style={{ fontSize: "0.74rem", color: "var(--text-dim)", fontFamily: "var(--font-mono)", marginTop: "2px" }}>
+                          {q.language} &bull; {q.functionSignature || "main()"}
+                        </div>
+                      </td>
 
-                <p className="problem-card-desc">{q.description}</p>
+                      <td>
+                        <span
+                          className={`badge ${
+                            q.difficulty === "Easy"
+                              ? "badge-easy"
+                              : q.difficulty === "Medium"
+                              ? "badge-medium"
+                              : "badge-hard"
+                          }`}
+                        >
+                          {q.difficulty}
+                        </span>
+                      </td>
 
-                <div className="problem-card-specs">
-                  <div className="spec-item">
-                    <span className="spec-label">Language / Topic</span>
-                    <span className="spec-val">{q.language} &bull; {q.topicName || "General"}</span>
-                  </div>
-                  <div className="spec-item">
-                    <span className="spec-label">Marks</span>
-                    <span className="spec-val">{q.marks || 5} Marks</span>
-                  </div>
-                  <div className="spec-item">
-                    <span className="spec-label">Sample Input</span>
-                    <code>{q.sampleInput || "None"}</code>
-                  </div>
-                  <div className="spec-item">
-                    <span className="spec-label">Expected Output</span>
-                    <code>{q.expectedOutput || q.sampleOutput}</code>
-                  </div>
-                </div>
+                      <td style={{ color: "var(--text-muted)", fontSize: "0.82rem" }}>
+                        {q.topicName || q.language}
+                      </td>
 
-                <div className="problem-card-action-bar">
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
-                    {q.functionSignature || "public static void main(String[] args)"}
-                  </span>
+                      <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                        {q.marks || 5}
+                      </td>
 
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => navigate(`/problem/${q.id}`)}
-                    style={{ padding: "0.5rem 1.15rem", fontSize: "0.88rem" }}
-                  >
-                    <Play size={14} fill="#fff" />
-                    <span>Solve Challenge</span>
-                    <ChevronRight size={15} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+                      <td style={{ textAlign: "right" }}>
+                        <button
+                          type="button"
+                          className="btn-icon-subtle"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (user?.id) toggleBookmark(user.id, q.id);
+                          }}
+                          aria-label={isBookmarked ? "Remove bookmark" : "Bookmark question"}
+                          title={isBookmarked ? "Remove bookmark" : "Bookmark question"}
+                        >
+                          {isBookmarked ? <BookmarkCheck size={15} color="#f97316" /> : <Bookmark size={15} />}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
         <EmptyState
@@ -328,9 +336,9 @@ export const Problems = ({ questions = [] }) => {
             disabled={safePage === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            <ChevronLeft size={15} /> Previous
+            <ChevronLeft size={14} /> Previous
           </button>
-          <span style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>
+          <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
             Page {safePage} of {totalPages}
           </span>
           <button
@@ -339,7 +347,7 @@ export const Problems = ({ questions = [] }) => {
             disabled={safePage === totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
-            Next <ChevronRight size={15} />
+            Next <ChevronRight size={14} />
           </button>
         </div>
       )}

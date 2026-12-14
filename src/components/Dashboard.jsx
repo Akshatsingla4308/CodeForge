@@ -10,7 +10,8 @@ import {
   ClipboardCheck,
   Bookmark,
   Layers,
-  Award
+  Award,
+  Gauge as GaugeIcon
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
@@ -18,6 +19,14 @@ import { useDashboardStats } from "../hooks/useDashboardStats";
 import { LANGUAGES, TOPICS } from "../data/curriculum";
 import { SkeletonLoader } from "./ui/SkeletonLoader";
 import { EmptyState } from "./ui/EmptyState";
+import { GlassCard } from "./ui/GlassCard";
+import { MetricCard, MiniBarsViz, MiniRingViz } from "./ui/MetricCard";
+import { PerformanceGauge } from "./ui/PerformanceGauge";
+import { CodingActivityChart } from "./ui/CodingActivityChart";
+import { ActivityHeatmap } from "./ui/ActivityHeatmap";
+import { DifficultyDonut } from "./ui/DifficultyDonut";
+import { ProgressBar } from "./ui/ProgressBar";
+import { SubmissionTable } from "./ui/SubmissionTable";
 
 export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPICS }) => {
   const navigate = useNavigate();
@@ -36,10 +45,14 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
     languages
   });
 
+  const last7DailyTotals = stats.dailyActivity.slice(-4).map((d) => d.total);
+  const overallSolvedPct =
+    stats.totalQuestions > 0 ? Math.round((stats.solvedCount / stats.totalQuestions) * 100) : 0;
+
   return (
     <div className="dashboard-container">
-      {/* Welcome Banner */}
-      <div className="dashboard-welcome-banner">
+      {/* Personalized Chitkara Student Hero Banner */}
+      <GlassCard className="dashboard-welcome-banner" delayIndex={0}>
         <div>
           <span className="dashboard-pill">
             {user?.university || "Chitkara University"} &bull; {user?.semester || "3rd Semester"}
@@ -49,7 +62,7 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
           </h1>
           <p className="dashboard-welcome-sub">
             {isSupabaseConfigured
-              ? "Live Supabase progress tracking active across Java topics, hidden test submissions, and practice tests."
+              ? "Live Supabase progress tracking active across Java topics, hidden test submissions, and practice exams."
               : "Local Evaluation Preview active. All metrics below are derived from your actual recorded submissions and practice tests."}
           </p>
         </div>
@@ -68,70 +81,150 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
             Bookmarks ({stats.bookmarksCount})
           </Link>
         </div>
-      </div>
+      </GlassCard>
 
-      {/* Key Metrics Grid (Derived Strictly from Submissions & Attempts) */}
+      {/* Corbel-Style Animated KPI Metrics Grid (Derived Strictly from Real Data) */}
       {workspaceLoading ? (
-        <SkeletonLoader rows={2} height="96px" />
+        <SkeletonLoader rows={2} height="110px" />
       ) : (
-        <div className="dashboard-stats-grid">
-          <div className="dashboard-stat-card">
-            <div className="stat-card-icon" style={{ background: "rgba(34, 197, 94, 0.12)", color: "#22c55e" }}>
-              <CheckCircle2 size={20} />
-            </div>
-            <div>
-              <div className="stat-card-label">Questions Solved</div>
-              <div className="stat-card-value">{stats.solvedCount}</div>
-              <div className="stat-card-sub">of {stats.totalQuestions} published</div>
-            </div>
-          </div>
+        <section aria-label="Student analytics metrics" className="cf-kpi-grid">
+          <MetricCard
+            index={0}
+            tone="emerald"
+            icon={CheckCircle2}
+            label="Questions Solved"
+            value={stats.solvedCount}
+            subtitle={`of ${stats.totalQuestions} published`}
+            actionLabel="Browse problems"
+            actionTo="/problems"
+            visualization={<MiniRingViz pct={overallSolvedPct} accent="#22c55e" />}
+          />
 
-          <div className="dashboard-stat-card">
-            <div className="stat-card-icon" style={{ background: "rgba(255, 106, 0, 0.12)", color: "#ff6a00" }}>
-              <Activity size={20} />
-            </div>
-            <div>
-              <div className="stat-card-label">Submissions</div>
-              <div className="stat-card-value">{stats.totalSubmissions}</div>
-              <div className="stat-card-sub">{stats.successfulSubmissions} accepted</div>
-            </div>
-          </div>
+          <MetricCard
+            index={1}
+            tone="orange"
+            icon={Activity}
+            label="Submissions"
+            value={stats.totalSubmissions}
+            subtitle={`${stats.successfulSubmissions} accepted`}
+            actionLabel="Submission history"
+            actionTo="/submissions"
+            visualization={<MiniBarsViz values={last7DailyTotals} accent="#ff6a00" />}
+          />
 
-          <div className="dashboard-stat-card">
-            <div className="stat-card-icon" style={{ background: "rgba(59, 130, 246, 0.12)", color: "#3b82f6" }}>
-              <Code2 size={20} />
-            </div>
-            <div>
-              <div className="stat-card-label">Accuracy Rate</div>
-              <div className="stat-card-value">{stats.accuracyPercentage}%</div>
-              <div className="stat-card-sub">
-                {stats.totalSubmissions > 0
-                  ? `${stats.successfulSubmissions} / ${stats.totalSubmissions} submissions`
-                  : "No submissions yet"}
-              </div>
-            </div>
-          </div>
+          <MetricCard
+            index={2}
+            tone="sky"
+            icon={Code2}
+            label="Accuracy Rate"
+            value={stats.accuracyPercentage}
+            format={(n) => `${Math.round(n)}%`}
+            subtitle={
+              stats.totalSubmissions > 0
+                ? `${stats.successfulSubmissions} / ${stats.totalSubmissions} submissions`
+                : "No submissions yet"
+            }
+            actionLabel="Practice Java"
+            actionTo="/practice/java"
+            visualization={<MiniRingViz pct={stats.accuracyPercentage} accent="#38bdf8" />}
+          />
 
-          <div className="dashboard-stat-card">
-            <div className="stat-card-icon" style={{ background: "rgba(168, 85, 247, 0.12)", color: "#a855f7" }}>
-              <Award size={20} />
-            </div>
-            <div>
-              <div className="stat-card-label">Practice Tests</div>
-              <div className="stat-card-value">{stats.completedTestsCount}</div>
-              <div className="stat-card-sub">
-                {stats.completedTestsCount > 0
-                  ? `Avg score: ${stats.averageTestScorePct}%`
-                  : "No tests attempted yet"}
-              </div>
-            </div>
-          </div>
-        </div>
+          <MetricCard
+            index={3}
+            tone="violet"
+            icon={Award}
+            label="Practice Tests"
+            value={stats.completedTestsCount}
+            subtitle={
+              stats.completedTestsCount > 0
+                ? `Avg score: ${stats.averageTestScorePct}%`
+                : "No tests attempted yet"
+            }
+            actionLabel="Take a practice test"
+            actionTo="/tests"
+            visualization={
+              <MiniRingViz
+                pct={stats.completedTestsCount > 0 ? stats.averageTestScorePct : 0}
+                accent="#a855f7"
+              />
+            }
+          />
+        </section>
       )}
 
-      {/* Language-Wise & Topic-Wise Progress Bars */}
+      {/* Corbel Bento Analytics Row 1: Performance Gauge + Coding Activity Bar Chart */}
+      <div className="cf-dashboard-bento">
+        <GlassCard
+          className="cf-col-4"
+          delayIndex={1}
+          style={{ padding: "1.25rem 1.35rem", display: "flex", flexDirection: "column" }}
+          ariaLabel="Coding Performance Gauge"
+        >
+          <div className="cf-card-head">
+            <h2 className="cf-card-title">
+              <GaugeIcon size={17} color="#ff6a00" aria-hidden="true" />
+              Coding Performance
+            </h2>
+            <span style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Submission accuracy</span>
+          </div>
+          <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
+            <PerformanceGauge
+              score={stats.accuracyPercentage}
+              unit="%"
+              caption={
+                stats.totalSubmissions > 0
+                  ? `${stats.successfulSubmissions} accepted runs`
+                  : "0 submissions yet"
+              }
+              title={stats.performanceNote.title}
+              subtitle={stats.performanceNote.subtitle}
+              ariaLabel={`Submission accuracy ${stats.accuracyPercentage}%`}
+            />
+          </div>
+        </GlassCard>
+
+        <GlassCard
+          className="cf-col-8"
+          delayIndex={2}
+          style={{ padding: "1.25rem 1.35rem" }}
+          ariaLabel="Coding Activity Chart"
+        >
+          <CodingActivityChart
+            dailyActivity={stats.dailyActivity}
+            weeklyActivity={stats.weeklyActivity}
+          />
+        </GlassCard>
+
+        {/* Corbel Bento Analytics Row 2: GitHub Heatmap + Difficulty Donut */}
+        <GlassCard
+          className="cf-col-7"
+          delayIndex={3}
+          style={{ padding: "1.25rem 1.35rem" }}
+          ariaLabel="Activity Heatmap"
+        >
+          <ActivityHeatmap
+            activityHeatmap={stats.activityHeatmap}
+            maxDailyActivity={stats.maxDailyActivity}
+            activeDaysCount={stats.activeDaysCount}
+          />
+        </GlassCard>
+
+        <GlassCard
+          className="cf-col-5"
+          delayIndex={4}
+          style={{ padding: "1.25rem 1.35rem" }}
+          ariaLabel="Difficulty Distribution"
+        >
+          <DifficultyDonut
+            difficultyBreakdown={stats.difficultyBreakdown}
+            solvedCount={stats.solvedCount}
+          />
+        </GlassCard>
+      </div>
+
+      {/* Language-Wise & Topic-Wise Mastery Bars */}
       <div className="dashboard-two-cols">
-        <div className="dashboard-panel">
+        <GlassCard className="dashboard-panel" delayIndex={4}>
           <div className="dashboard-panel-header">
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Code2 size={18} color="#ff6a00" />
@@ -140,7 +233,7 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
             <Link to="/practice" className="dashboard-link-sub">All Languages</Link>
           </div>
           <div style={{ padding: "1.15rem 1.4rem", display: "flex", flexDirection: "column", gap: "0.9rem" }}>
-            {stats.languageStats.map((lang) => (
+            {stats.languageStats.map((lang, idx) => (
               <div key={lang.id}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", marginBottom: "0.35rem" }}>
                   <Link to={`/practice/${lang.slug}`} style={{ color: "#fff", fontWeight: 700, textDecoration: "none" }}>
@@ -150,15 +243,13 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
                     {lang.solvedQuestions}/{lang.totalQuestions} solved ({lang.progressPct}%)
                   </span>
                 </div>
-                <div className="progress-track">
-                  <div className="progress-fill" style={{ width: `${lang.progressPct}%` }} />
-                </div>
+                <ProgressBar percent={lang.progressPct} delay={idx * 0.05} />
               </div>
             ))}
           </div>
-        </div>
+        </GlassCard>
 
-        <div className="dashboard-panel">
+        <GlassCard className="dashboard-panel" delayIndex={5}>
           <div className="dashboard-panel-header">
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Layers size={18} color="#ff6a00" />
@@ -170,7 +261,7 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
             {stats.topicStats
               .filter((t) => t.languageId === "java")
               .slice(0, 6)
-              .map((topic) => (
+              .map((topic, idx) => (
                 <div key={topic.id}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: "0.3rem" }}>
                     <Link to={`/practice/java/${topic.id}`} style={{ color: "#fff", fontWeight: 600, textDecoration: "none" }}>
@@ -180,19 +271,20 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
                       {topic.solvedQuestions}/{topic.totalQuestions}
                     </span>
                   </div>
-                  <div className="progress-track">
-                    <div className="progress-fill" style={{ width: `${topic.progressPct}%` }} />
-                  </div>
+                  <ProgressBar
+                    percent={topic.progressPct}
+                    color="linear-gradient(90deg, #22c55e, #4ade80)"
+                    delay={idx * 0.05}
+                  />
                 </div>
               ))}
           </div>
-        </div>
+        </GlassCard>
       </div>
 
-      {/* Continue Practicing & Recent Activity + Test Scores */}
+      {/* Continue Practicing & Recent Activity Table + Exam Scores */}
       <div className="dashboard-two-cols">
-        {/* Left: Continue Practicing */}
-        <div className="dashboard-panel">
+        <GlassCard className="dashboard-panel" delayIndex={5}>
           <div className="dashboard-panel-header">
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <BookOpen size={18} color="#ff6a00" />
@@ -234,57 +326,34 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
               </div>
             )}
           </div>
-        </div>
+        </GlassCard>
 
-        {/* Right: Recent Activity & Exam Scores */}
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          <div className="dashboard-panel">
+          <GlassCard className="dashboard-panel" delayIndex={6}>
             <div className="dashboard-panel-header">
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Clock size={18} color="#ff6a00" />
-                <h2 className="dashboard-panel-title">Recent Coding Activity</h2>
+                <h2 className="dashboard-panel-title">Recent Submissions</h2>
               </div>
               <Link to="/submissions" className="dashboard-link-sub">All Submissions</Link>
             </div>
 
-            <div className="dashboard-activity-list">
-              {stats.recentActivity.length > 0 ? (
-                stats.recentActivity.map((act) => (
-                  <div key={act.id} className="dashboard-activity-item">
-                    <div
-                      className="activity-status-dot"
-                      style={{ background: act.passed ? "#22c55e" : "#ff8526" }}
-                    />
-                    <div style={{ flex: 1 }}>
-                      <div className="activity-item-title">
-                        <strong>{act.questionTitle || act.questionId}</strong>
-                      </div>
-                      <div className="activity-item-meta">
-                        <span>{act.language}</span>
-                        <span>&bull;</span>
-                        <span style={{ color: act.passed ? "#22c55e" : "#fca5a5" }}>
-                          {act.status} ({act.passedCount}/{act.totalCount})
-                        </span>
-                      </div>
-                    </div>
-                    <div className="activity-item-time">
-                      {new Date(act.createdAt).toLocaleDateString()}
-                    </div>
-                  </div>
-                ))
-              ) : (
+            {stats.recentActivity.length > 0 ? (
+              <SubmissionTable rows={stats.recentActivity.slice(0, 6)} compact />
+            ) : (
+              <div style={{ padding: "0.75rem" }}>
                 <EmptyState
                   title="No submissions recorded yet"
                   description="Open any Java question and click Submit Code to run hidden test cases."
                   actionLabel="Start Java Practice"
                   actionTo="/practice/java"
                 />
-              )}
-            </div>
-          </div>
+              </div>
+            )}
+          </GlassCard>
 
           {testAttempts.length > 0 && (
-            <div className="dashboard-panel">
+            <GlassCard className="dashboard-panel" delayIndex={7}>
               <div className="dashboard-panel-header">
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <ClipboardCheck size={18} color="#22c55e" />
@@ -309,7 +378,7 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
                   </div>
                 ))}
               </div>
-            </div>
+            </GlassCard>
           )}
         </div>
       </div>

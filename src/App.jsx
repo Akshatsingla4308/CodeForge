@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { MotionConfig } from "motion/react";
 import { Terminal } from "lucide-react";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./hooks/useAuth";
@@ -73,6 +74,9 @@ function RouteLoadingFallback() {
 
 function AppContent() {
   const { user } = useAuth();
+  const location = useLocation();
+  const isEditorWorkspace =
+    location.pathname.startsWith("/problem/") || /^\/tests\/[^/]+/.test(location.pathname);
   const [customQuestions, setCustomQuestions] = useState(() => {
     try {
       const saved = localStorage.getItem("codeforge_custom_questions");
@@ -128,8 +132,15 @@ function AppContent() {
   };
 
   return (
-    <div className="app-container">
-      <Navbar isAdminUnlocked={isAdminUnlocked} />
+    <div className={`app-container ${user && !isEditorWorkspace ? "has-mobile-dock" : ""}`.trim()}>
+      {!isEditorWorkspace && (
+        <div className="cf-mesh" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
+      <Navbar isAdminUnlocked={isAdminUnlocked} isEditorWorkspace={isEditorWorkspace} />
       <ToastContainer />
 
       <main style={{ display: "flex", flexDirection: "column", flex: 1 }}>
@@ -295,11 +306,13 @@ function AppContent() {
 
 export function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }
 

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Terminal,
   CheckCircle2,
@@ -18,6 +19,7 @@ export const TestCaseResultsPanel = ({
   onRetry
 }) => {
   const [activeTab, setActiveTab] = useState("cases");
+  const reduce = useReducedMotion();
 
   const isBusy = isRunning || isSubmitting;
   const results = Array.isArray(result?.results) ? result.results : [];
@@ -122,7 +124,13 @@ export const TestCaseResultsPanel = ({
             )}
           </div>
         ) : (
-          <div className="test-cases-grid">
+          <motion.div
+            key={`${result.mode}-${result.passedCount}-${result.totalCount}-${result.status}`}
+            className="test-cases-grid"
+            initial={reduce ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          >
             {results.map((tc, idx) => (
               <div
                 key={idx}
@@ -163,7 +171,7 @@ export const TestCaseResultsPanel = ({
                 )}
               </div>
             ))}
-          </div>
+          </motion.div>
         )}
       </div>
     </div>

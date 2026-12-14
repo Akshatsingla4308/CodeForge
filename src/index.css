@@ -2499,3 +2499,765 @@ input, textarea, select {
   border-color: var(--orange-500);
   color: #fff;
 }
+
+
+/* ==========================================================================
+   CodeForge Premium UI Design System (Corbel-inspired Glassmorphic Layer)
+   ========================================================================== */
+
+:root {
+  --cf-glass: rgba(17, 19, 26, 0.72);
+  --cf-glass-2: rgba(25, 28, 38, 0.82);
+  --cf-glass-3: rgba(34, 38, 52, 0.92);
+  --cf-rim: rgba(255, 255, 255, 0.085);
+  --cf-rim-strong: rgba(255, 255, 255, 0.16);
+  --cf-well: rgba(255, 255, 255, 0.055);
+  --cf-shadow-pane: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 22px 44px -26px rgba(0, 0, 0, 0.85);
+  --cf-shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 18px 34px -18px rgba(0, 0, 0, 0.9);
+  --cf-shadow-pop: 0 24px 60px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --cf-sky: #38bdf8;
+  --cf-mint: #22c55e;
+  --cf-violet: #a855f7;
+  --cf-amber: #f59e0b;
+  --cf-hatch: rgba(255, 106, 0, 0.24);
+  --cf-hatch-bg: rgba(255, 106, 0, 0.055);
+  --cf-heat-0: rgba(255, 255, 255, 0.055);
+  --cf-heat-1: rgba(255, 106, 0, 0.24);
+  --cf-heat-2: rgba(255, 106, 0, 0.48);
+  --cf-heat-3: rgba(255, 106, 0, 0.74);
+  --cf-heat-4: #ff7a1a;
+}
+
+.app-container {
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.app-container :focus-visible {
+  outline: 2px solid var(--orange-400);
+  outline-offset: 2px;
+}
+
+/* Subtle Corbel ambient mesh backdrop (disabled on reduced motion & editor view) */
+.cf-mesh {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cf-mesh i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(78px);
+  opacity: 0.42;
+}
+
+.cf-mesh i:nth-child(1) {
+  width: 56vmax;
+  height: 56vmax;
+  left: -18vmax;
+  top: -24vmax;
+  background: radial-gradient(closest-side, rgba(255, 106, 0, 0.22), transparent 72%);
+  animation: cf-drift-a 26s ease-in-out infinite alternate;
+}
+
+.cf-mesh i:nth-child(2) {
+  width: 60vmax;
+  height: 60vmax;
+  right: -20vmax;
+  bottom: -26vmax;
+  background: radial-gradient(closest-side, rgba(56, 189, 248, 0.14), transparent 72%);
+  animation: cf-drift-b 32s ease-in-out infinite alternate;
+}
+
+.cf-mesh i:nth-child(3) {
+  width: 42vmax;
+  height: 42vmax;
+  right: 12vmax;
+  top: -12vmax;
+  background: radial-gradient(closest-side, rgba(34, 197, 94, 0.1), transparent 72%);
+  animation: cf-drift-c 24s ease-in-out infinite alternate;
+}
+
+@keyframes cf-drift-a {
+  to { transform: translate3d(6vmax, 5vmax, 0) scale(1.06); }
+}
+@keyframes cf-drift-b {
+  to { transform: translate3d(-6vmax, -4vmax, 0) scale(1.08); }
+}
+@keyframes cf-drift-c {
+  to { transform: translate3d(-5vmax, 5vmax, 0) scale(0.94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-mesh i {
+    animation: none !important;
+  }
+}
+
+/* Core Glassmorphic Pane */
+.cf-glass {
+  position: relative;
+  min-width: 0;
+  border-radius: 20px;
+  background: var(--cf-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--cf-rim);
+  box-shadow: var(--cf-shadow-pane);
+}
+
+.cf-glass-interactive {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s, box-shadow 0.25s;
+}
+
+.cf-glass-interactive:hover {
+  border-color: var(--cf-rim-strong);
+  box-shadow: var(--cf-shadow-lift);
+}
+
+/* Harmonized upgrades onto existing surface classes */
+.dashboard-panel,
+.language-card,
+.practice-test-card,
+.problem-expanded-card,
+.profile-header-card,
+.dashboard-welcome-banner,
+.dashboard-stat-card {
+  background: var(--cf-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--cf-rim);
+  box-shadow: var(--cf-shadow-pane);
+}
+
+.language-card,
+.practice-test-card,
+.problem-expanded-card,
+.topic-card-btn {
+  border-radius: 18px;
+}
+
+.language-card:hover,
+.practice-test-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 106, 0, 0.42);
+  box-shadow: var(--cf-shadow-lift);
+}
+
+.topic-card-btn {
+  background: var(--cf-glass);
+  border: 1px solid var(--cf-rim);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s, background-color 0.2s;
+}
+
+.topic-card-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 106, 0, 0.45);
+  background: var(--cf-glass-2);
+}
+
+.topic-card-btn.active {
+  border-color: var(--orange-500);
+  background: rgba(255, 106, 0, 0.14);
+  box-shadow: 0 0 0 1px rgba(255, 106, 0, 0.35), 0 10px 24px -14px rgba(255, 106, 0, 0.45);
+}
+
+/* Corbel Animated Navigation Pill */
+.navbar {
+  background: rgba(10, 12, 18, 0.8);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--cf-rim);
+}
+
+.nav-links-pill-shell {
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--cf-rim);
+  gap: 2px;
+}
+
+.nav-btn {
+  position: relative;
+  border-radius: 999px;
+  z-index: 1;
+}
+
+.nav-btn.active {
+  background: transparent;
+  border: none;
+  color: #fff;
+}
+
+.nav-active-pill-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 106, 0, 0.26), rgba(255, 106, 0, 0.12));
+  border: 1px solid rgba(255, 106, 0, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px -4px rgba(255, 106, 0, 0.35);
+  z-index: -1;
+}
+
+/* Compact Floating Mobile Bottom Dock */
+.cf-mobile-dock-wrap {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .cf-mobile-dock-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 45;
+    display: flex;
+    justify-content: center;
+    padding: 0 12px;
+    pointer-events: none;
+  }
+
+  .cf-mobile-dock {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: rgba(15, 17, 24, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.85);
+  }
+
+  .cf-dock-item {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 52px;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s, background-color 0.2s;
+  }
+
+  .cf-dock-item.is-active {
+    color: #fff;
+    background: rgba(255, 106, 0, 0.2);
+    border: 1px solid rgba(255, 106, 0, 0.45);
+  }
+
+  .has-mobile-dock main {
+    padding-bottom: 76px;
+  }
+}
+
+/* Segmented Control (Corbel-adapted pill track) */
+.cf-seg {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--cf-well);
+  border: 1px solid var(--cf-rim);
+}
+
+.cf-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  pointer-events: none;
+}
+
+.cf-seg-thumb-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(255, 106, 0, 0.22);
+  border: 1px solid rgba(255, 106, 0, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.cf-seg-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.cf-seg-btn.is-sm {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 0.74rem;
+}
+
+.cf-seg-btn.is-active {
+  color: #fff;
+}
+
+.cf-seg-btn:hover:not(.is-active) {
+  color: var(--text-main);
+}
+
+/* Corbel KPI Tiles (Dark charcoal glass + calibrated accent wash) */
+.cf-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 1060px) {
+  .cf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .cf-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cf-kpi-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 1.15rem 1.25rem 1rem;
+  border-radius: 20px;
+  background: var(--cf-glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--cf-rim);
+  box-shadow: var(--cf-shadow-pane);
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s;
+}
+
+.cf-kpi-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 68px;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.cf-kpi-tile.tone-emerald::before {
+  background: radial-gradient(90% 100% at 15% 0%, rgba(34, 197, 94, 0.16), transparent 72%);
+}
+.cf-kpi-tile.tone-orange::before {
+  background: radial-gradient(90% 100% at 15% 0%, rgba(255, 106, 0, 0.2), transparent 72%);
+}
+.cf-kpi-tile.tone-sky::before {
+  background: radial-gradient(90% 100% at 15% 0%, rgba(56, 189, 248, 0.16), transparent 72%);
+}
+.cf-kpi-tile.tone-violet::before {
+  background: radial-gradient(90% 100% at 15% 0%, rgba(168, 85, 247, 0.16), transparent 72%);
+}
+
+.cf-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  position: relative;
+}
+
+.cf-kpi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cf-kpi-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  position: relative;
+}
+
+.cf-kpi-value {
+  font-size: 1.95rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-kpi-sub {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.cf-kpi-footer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-top: 0.65rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.cf-kpi-footer:hover {
+  color: var(--orange-400);
+}
+
+/* Dashboard Bento Layout */
+.cf-dashboard-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.cf-col-4 { grid-column: span 4; }
+.cf-col-5 { grid-column: span 5; }
+.cf-col-6 { grid-column: span 6; }
+.cf-col-7 { grid-column: span 7; }
+.cf-col-8 { grid-column: span 8; }
+.cf-col-12 { grid-column: span 12; }
+
+@media (max-width: 1080px) {
+  .cf-col-4, .cf-col-5, .cf-col-6, .cf-col-7, .cf-col-8 {
+    grid-column: span 12;
+  }
+}
+
+.cf-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.cf-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* Corbel Hatched + Gradient Lens Activity Bar Chart */
+.cf-bars-stage {
+  position: relative;
+  height: 224px;
+  padding-bottom: 28px;
+}
+
+.cf-bars-grid-lines {
+  position: absolute;
+  inset: 0 0 28px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.cf-bars-grid-row {
+  position: relative;
+  height: 0;
+  padding-left: 34px;
+}
+
+.cf-bars-grid-row i {
+  display: block;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.cf-bars-grid-row span {
+  position: absolute;
+  left: 0;
+  top: -8px;
+  width: 28px;
+  text-align: right;
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-bars-avg-line {
+  position: absolute;
+  left: 34px;
+  right: 0;
+  top: 0;
+  border-top: 1.5px dashed rgba(56, 189, 248, 0.6);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cf-bars-avg-badge {
+  position: absolute;
+  right: 0;
+  top: -20px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.cf-bars-cols {
+  position: absolute;
+  inset: 0 0 28px 34px;
+  display: grid;
+  align-items: end;
+}
+
+.cf-bar-col-btn {
+  position: relative;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0 3px;
+}
+
+.cf-bar-track {
+  position: relative;
+  width: min(26px, 72%);
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cf-bar-hatch {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: repeating-linear-gradient(-45deg, var(--cf-hatch) 0 2px, transparent 2px 7px), var(--cf-hatch-bg);
+}
+
+.cf-bar-lens {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff994d, #ff6a00 48%, #c74700);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 16px rgba(255, 106, 0, 0.35);
+}
+
+.cf-bar-xlabel {
+  position: absolute;
+  bottom: -24px;
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.cf-bar-xlabel.is-active {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Corbel Dark Floating Tooltip */
+.cf-float-tip {
+  background: #0d111a;
+  color: #f4f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 0.76rem;
+  box-shadow: var(--cf-shadow-pop);
+  pointer-events: none;
+  z-index: 15;
+}
+
+/* GitHub + Corbel Activity Heatmap */
+.cf-heatmap-wrap {
+  position: relative;
+}
+
+.cf-heatmap-grid {
+  display: grid;
+  grid-template-columns: 34px repeat(12, minmax(0, 1fr));
+  gap: 5px;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .cf-heatmap-grid {
+    gap: 3.5px;
+    grid-template-columns: 28px repeat(12, minmax(0, 1fr));
+  }
+}
+
+.cf-heatmap-cell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 14px;
+  max-height: 26px;
+  border-radius: 6px;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+
+.cf-heatmap-cell:hover,
+.cf-heatmap-cell:focus-visible {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px #0f1117, 0 0 0 3.5px var(--orange-500);
+}
+
+/* Clean Corbel Table */
+.cf-table-scroll {
+  overflow-x: auto;
+}
+
+.cf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.cf-table th {
+  text-align: left;
+  padding: 0.65rem 1rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid var(--cf-rim);
+  white-space: nowrap;
+}
+
+.cf-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  vertical-align: middle;
+}
+
+.cf-table tbody tr {
+  transition: background-color 0.15s;
+}
+
+.cf-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.cf-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Animated Progress Bar */
+.progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.065);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--orange-500), #ff9f43);
+}
+
+/* Coding Workspace Polish */
+.locked-code-block {
+  border-left: 3px solid rgba(255, 106, 0, 0.55);
+  background: rgba(12, 14, 20, 0.92);
+}
+
+/* Responsive Grid Helpers for Results Gauge & Difficulty Donut */
+.cf-results-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.cf-donut-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 152px;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .cf-results-hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .cf-donut-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Final QA Polish: badge whitespace, dark code scrollbars & mobile toast clearance */
+.language-card-top .badge {
+  white-space: nowrap;
+}
+
+.code-box,
+.cf-table-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.code-box::-webkit-scrollbar,
+.cf-table-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.code-box::-webkit-scrollbar-track,
+.cf-table-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.code-box::-webkit-scrollbar-thumb,
+.cf-table-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+@media (max-width: 1180px) {
+  .has-mobile-dock .toast-stack {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+    right: 16px;
+  }
+}

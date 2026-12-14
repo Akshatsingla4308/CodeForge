@@ -1,7 +1,7 @@
 # CodeForge — PE-III Viva & Concept Mastery Guide (Hinglish)
 
 > **Course:** 25CSE0203 — Front End Engineering-II (B.E. CSE, 3rd Semester)  
-> **Purpose:** Har rubric concept ki simple Hinglish explanation, exact file reference, aur 35 expected viva questions.
+> **Purpose:** Har rubric concept ki simple Hinglish explanation, exact file reference, aur 52 expected viva questions.
 
 ---
 
@@ -96,7 +96,26 @@ Jest 29 + React Testing Library 16 se 5 test suites likhe gaye hain covering log
 Saare page routes `React.lazy()` + `<Suspense>` se code-split kiye gaye hain (Vite build alag-alag chunks banata hai), aur heavy `@monaco-editor/react` editor bhi lazily load hota hai.
 
 ### 23. Deployment (`vercel.json`, `public/_redirects`, `.env.example`)
-Vercel par `api/execute.js`, `api/submit.js`, `api/submit-test.js` serverless functions deploy hote hain aur `vercel.json` non-API routes ko `/index.html` par rewrite karta hai (SPA fallback). Secret keys bina `VITE_` prefix ke sirf server environment mein rehti hain.
+Vercel par `api/execute.js`, `api/submit.js`, `api/submit-test.js` serverless functions deploy hote hain aur `vercel.json` non-API routes (`/((?!api/).*)`) ko `/index.html` par rewrite karta hai (SPA fallback). Secret keys bina `VITE_` prefix ke sirf server environment mein rehti hain.
+
+### 24. Motion Animations & `prefers-reduced-motion` (`src/App.jsx`, `src/index.css`)
+`src/App.jsx` poori app ko `<MotionConfig reducedMotion="user">` se wrap karta hai aur har animated UI component `useReducedMotion()` check karta hai. Agar user ke system/OS mein "Reduce Motion" ON ho, toh `motion` aur `.cf-mesh` animations automatically disable ho jaati hain (full accessibility compliance).
+
+### 25. Reusable UI Components & Component Reusability (`src/components/ui/*`, `src/components/Dashboard.jsx`, `src/components/TestResultsPage.jsx`)
+Corbel design system se inspire ho kar small single-purpose components (`GlassCard.jsx`, `AnimatedCounter.jsx`, `AnimatedTabs.jsx`, `PerformanceGauge.jsx`, `CodingActivityChart.jsx`, `ActivityHeatmap.jsx`, `DifficultyDonut.jsx`, `MetricCard.jsx`, `ProgressBar.jsx`, `SubmissionTable.jsx`) alag extract kiye gaye hain. Example: `PerformanceGauge` Dashboard (accuracy %) aur Exam Results (test score %) dono jagah reuse hota hai, aur `AnimatedTabs` Topics, Problems, Submissions, Practice Tests, aur Activity Chart sab mein reuse hota hai.
+
+### 26. Count-up & Segmented Pill Controls (`src/components/ui/AnimatedCounter.jsx`, `src/components/ui/AnimatedTabs.jsx`)
+- **`AnimatedCounter`:** `useMotionValue` + `animate()` + `useMotionValueEvent()` se KPI numbers smoothly `0` se actual DB value tak count up hote hain bina constant React state polling ke.
+- **`AnimatedTabs`:** Framer Motion ke shared `layoutId` spring pill aur `ArrowLeft`/`ArrowRight` keyboard navigation ke saath smooth pill slide deta hai.
+
+### 27. Performance Gauge, Activity Chart, Heatmap & Donut (`src/hooks/useDashboardStats.js`, `src/components/ui/*`)
+- **`PerformanceGauge.jsx`:** 31 radial tick marks, gradient SVG arc (`pathLength`), aur animated thumb dot jo live `accuracyPercentage` ya exam `percentage` dikhata hai.
+- **`CodingActivityChart.jsx`:** `useDashboardStats.js` se real daily (14d) aur weekly (8w) submission timestamps le kar hatched tracks, highlighted active lens bar, aur `avg` dashed line render karta hai.
+- **`ActivityHeatmap.jsx`:** GitHub-style 12-week Mon–Sun activity grid (`activityHeatmap`) jo har din ke actual submissions + test attempts aur tooltip dikhata hai.
+- **`DifficultyDonut.jsx`:** SVG concentric arcs (`Easy`/`Medium`/`Hard`) with hover/click slice isolation. New empty accounts par `0/total` aur published catalog count clearly alag dikhata hai.
+
+### 28. Responsive Floating & Mobile Bottom Navigation (`src/components/Navbar.jsx`, `src/App.jsx`)
+Desktop (`> 1180px`) par rounded pill navbar hai jisme `layoutId="cf-nav-active-pill"` active link par glide karta hai. Mobile/tablet (`<= 1180px`) par bottom mein compact floating dock (`Home`, `Practice`, `Tests`, `Saved`, `More`) aata hai, jo `/problem/:questionId` aur `/tests/:testId` par auto-hide ho jaata hai taaki Run/Submit buttons kabhi cover na hon.
 
 ---
 
@@ -186,3 +205,23 @@ Vercel par `api/execute.js`, `api/submit.js`, `api/submit-test.js` serverless fu
     **A:** Supabase Live mode mein `hasAdminAccess` database ke `profiles.role === 'admin'` par depend karta hai aur Postgres `is_admin()` RLS policy enforce hoti hai; koi hardcoded passcode production bundle mein nahi hai.
 42. **Q: `verifySupabase.mjs` aur `verifyCodingWorkspaceMatrix.mjs` scripts kya verify karti hain?**  
     **A:** `verifySupabase.mjs` table record counts, hidden-case RLS blocking, aur two-user cross-tenant isolation verify karta hai; `verifyCodingWorkspaceMatrix.mjs` 9 Java topics aur compile/runtime/empty/partial/timeout/API-unavailable error paths test karta hai.
+43. **Q: Dashboard ke naye charts (Gauge, Bar Chart, Heatmap, Donut) ke liye data kahan se aata hai?**  
+    **A:** Har chart ka data 100% real PostgreSQL/store records (`submissions`, `testAttempts`, `questions`) se `src/hooks/useDashboardStats.js` ke `reduce()` / `map()` / `filter()` aggregations se aata hai — koi dummy ya random data nahi hai.
+44. **Q: `MotionConfig reducedMotion="user"` aur `useReducedMotion()` kyun use kiya gaya hai?**  
+    **A:** Accessibility best practice follow karne ke liye: jin users ke device par "Reduce Motion" ON hota hai unhe jarring animations nahi dikhti aur figures seedha final value par settle rehte hain.
+45. **Q: `AnimatedCounter` mein `useMotionValue` use karne ka kya fayda hai normal `setInterval` state se?**  
+    **A:** `animate(mv, target)` `requestAnimationFrame` par smoothly chalta hai aur cleanup automatic handle karta hai, bina React component tree ko har frame par brute-force re-render kiye.
+46. **Q: `AnimatedTabs` mein `layoutId` kaise kaam karta hai?**  
+    **A:** React `useId()` se har tab group ko unique `layoutId` milta hai; jab active tab change hota hai toh `motion` purani aur nayi pill position measure karke ek single highlight background ko smoothly slide kar deta hai.
+47. **Q: `PerformanceGauge` aur `DifficultyDonut` mein SVG circles aur arcs kaise animate hote hain?**  
+    **A:** SVG `pathLength` property (`0` se `score / 100`) animate hoti hai aur radial tick lines trigonometry (`Math.cos`, `Math.sin`) se semicircular coordinate par place ki jaati hain.
+48. **Q: `ActivityHeatmap` mein `activityHeatmap` grid timestamps kaise calculate hote hain?**  
+    **A:** `useDashboardStats.js` aaj se pichle 12 Mondays back count karke 12×7 (84 days) ke local date keys (`YYYY-MM-DD`) banata hai aur har day ke `submissions` + `testAttempts` map karta hai.
+49. **Q: Naye user (0 submissions) ke liye `DifficultyDonut` aur `CodingActivityChart` galat progress toh nahi dikhate?**  
+    **A:** Nahi — empty state mein `CodingActivityChart` `0 submissions` aur `DifficultyDonut` `0/20`, `0/25`, `0/8` solved clearly dikhata hai; koi fake numbers generate nahi hote.
+50. **Q: Mobile floating bottom dock ko Coding Workspace aur Test Runner pages par hide kyun kiya hai?**  
+    **A:** Taaki choti mobile screens par floating bottom navigation bar kabhi **Run Code**, **Submit Code**, ya **Save/Submit Exam** buttons ko cover na kare (`isEditorWorkspace` check in `src/App.jsx` & `Navbar.jsx`).
+51. **Q: React component reusability Project mein kahan-kahan dikhti hai?**  
+    **A:** `PerformanceGauge` Dashboard aur `TestResultsPage` dono mein reuse hota hai; `AnimatedTabs` 5 pages par filter pills ke liye reuse hota hai; `CodeEditorPanel` practice aur exam dono mein reuse hota hai; aur `GlassCard`/`ProgressBar` poori app mein reuse hote hain.
+52. **Q: Corbel UI adaptation ke time original author credit/license kaise respect kiya?**  
+    **A:** Har extracted/adapted UI component file (`src/components/ui/*.jsx`) ke top par *Corbel by Code and Chill* attribution comment rakha gaya hai aur irrelevant e-commerce business logic completely remove kar di gayi hai.

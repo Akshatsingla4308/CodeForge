@@ -3,13 +3,13 @@
 > Follow these exact steps during the PE-III evaluation demonstration on 14 December 2026.
 
 ## Step 1: Login / Registration (0:00 – 0:35)
-1. Open the Landing Page (`/`) and point out the clear purpose: Chitkara-style Java & multi-language coding practice with real sandbox execution.
+1. Open the Landing Page (`/`) and point out the hero (`Master Coding. Ace Your Exams.`), 5 supported language chips, and glassmorphic feature cards explaining Chitkara-style practice with real Judge0 execution.
 2. Open `/register` briefly to demonstrate controlled form validation (blank/invalid email/mismatched password errors).
 3. Switch to `/login` and sign in with your registered Supabase student account (verify the navbar badge displays **Supabase Live** when `.env` is configured).
 
 ## Step 2: Student Dashboard (0:35 – 1:05)
-1. Show `/dashboard`: point out that every statistic (**Questions Solved**, **Submissions**, **Accuracy Rate**, **Practice Tests**) is derived via `useMemo` + `reduce()` from actual submission records — zero fake metrics.
-2. Point out **Language-Wise Progress** and **Java Topic Mastery** progress bars.
+1. Show `/dashboard`: point out the 4 animated **MetricCard** KPIs (**Questions Solved**, **Submissions**, **Accuracy Rate**, **Practice Tests**), the 31-tick **PerformanceGauge**, **CodingActivityChart** (Daily/Weekly toggle), 12-week **ActivityHeatmap**, and **DifficultyDonut** — every metric derived via `useMemo` + `reduce()` from actual submission records (zero fake stats).
+2. Point out **Language-Wise Progress**, **Java Topic Mastery**, and the **Recent Submissions** table.
 
 ## Step 3: Select Java & ArrayList Topic (1:05 – 1:35)
 1. Click **Java Practice (32 Topics)** -> opens `/practice/java`.
@@ -46,7 +46,7 @@
 ## Step 7: Chitkara-Style 25-Mark Practice Exam (3:35 – 4:30)
 1. Navigate to `/tests` and open **CE-Style Java Practice Test 01 (25 Marks)**.
 2. Show the 5×1 MCQ + 2×5 Coding + 1×10 Coding structure, configurable timer, and click **Start Practice Test**.
-3. Answer 1–2 MCQs, show question palette status indicators, switch to Q6 (`Find Second Largest in ArrayList`) showing the locked main method inside exam mode, and click **Submit Examination** -> confirm modal -> show `/results/:attemptId` breakdown.
+3. Answer 1–2 MCQs, show question palette status indicators, switch to Q6 (`Find Second Largest in ArrayList`) showing the locked main method inside exam mode, and click **Submit Examination** -> confirm modal -> show `/results/:attemptId` animated **PerformanceGauge** and question-by-question breakdown.
 
 ## Step 8: Show Code Quality & Automated Tests (4:30 – 5:00)
 1. Open terminal or IDE tab showing `npm test` (Jest + RTL suites passing), `npm run build` (lazy-loaded chunks), and `supabase/migrations/` SQL schema + RLS policies.

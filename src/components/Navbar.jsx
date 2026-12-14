@@ -125,7 +125,7 @@ export const Navbar = ({ isAdminUnlocked }) => {
               type="button"
               className="btn-secondary"
               onClick={handleLogout}
-              style={{ padding: "0.45rem 0.85rem", fontSize: "0.85rem" }}
+              style={{ padding: "0.4rem 0.68rem", fontSize: "0.8rem" }}
               title="Sign out of account"
             >
               <LogOut size={15} />

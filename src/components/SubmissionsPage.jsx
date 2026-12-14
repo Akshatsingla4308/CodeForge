@@ -1,12 +1,12 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { History, X, ChevronLeft, ChevronRight } from "lucide-react";
+import React, { useState, useMemo } from "react";
+import { History, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 import { EmptyState } from "./ui/EmptyState";
 import { AnimatedTabs } from "./ui/AnimatedTabs";
-import { GlassCard } from "./ui/GlassCard";
 import { SubmissionTable } from "./ui/SubmissionTable";
+import { Dialog } from "./ui/Dialog";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
 
 export const SubmissionsPage = ({ questions = [] }) => {
   const submissions = useAppStore((s) => s.submissions);
@@ -14,15 +14,6 @@ export const SubmissionsPage = ({ questions = [] }) => {
   const [langFilter, setLangFilter] = useState("All");
   const [page, setPage] = useState(1);
   const [inspected, setInspected] = useState(null);
-
-  useEffect(() => {
-    if (!inspected) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") setInspected(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [inspected]);
 
   const qMap = useMemo(
     () => Object.fromEntries(questions.map((q) => [q.id, q])),
@@ -58,16 +49,15 @@ export const SubmissionsPage = ({ questions = [] }) => {
 
   return (
     <div className="problems-page-container">
-      <div className="problems-header" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem" }}>
+      <div className="cf-page-head">
         <div>
-          <span className="dashboard-pill">Execution History</span>
-          <h1 className="problems-title">Submission History</h1>
+          <h1 className="problems-title">Submissions</h1>
           <p className="problems-subtitle">
-            Every evaluated coding submission with test case pass counts, runtime, and saved source code.
+            Review past attempts, test case results, and submitted code.
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap", alignItems: "center" }}>
+        <div className="cf-filter-controls">
           <AnimatedTabs
             small
             label="Submission status filter"
@@ -85,7 +75,7 @@ export const SubmissionsPage = ({ questions = [] }) => {
 
           <select
             aria-label="Filter submissions by language"
-            className="form-select"
+            className="form-select cf-filter-select"
             value={langFilter}
             onChange={(e) => {
               setLangFilter(e.target.value);
@@ -103,16 +93,16 @@ export const SubmissionsPage = ({ questions = [] }) => {
       </div>
 
       {paginated.length > 0 ? (
-        <GlassCard className="dashboard-panel" delayIndex={0} style={{ overflow: "hidden" }}>
+        <section className="cf-panel" style={{ overflow: "hidden" }}>
           <SubmissionTable rows={paginated} onInspectCode={setInspected} />
-        </GlassCard>
+        </section>
       ) : (
         <EmptyState
           icon={History}
           title="No submissions recorded yet"
-          description="Submit your first solution in the Java practice workspace to track test case results and code snapshots."
-          actionLabel="Explore Java Practice"
-          actionTo="/practice/java"
+          description="Submit a solution in the coding workspace to track your results here."
+          actionLabel="Browse Problems"
+          actionTo="/problems"
         />
       )}
 
@@ -120,48 +110,41 @@ export const SubmissionsPage = ({ questions = [] }) => {
         <div className="pagination-bar">
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary cf-btn-sm"
             disabled={safePage === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            <ChevronLeft size={15} /> Previous
+            <ChevronLeft size={14} /> Previous
           </button>
-          <span style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>
+          <span style={{ fontSize: "0.84rem", color: "var(--text-muted)" }}>
             Page {safePage} of {totalPages}
           </span>
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary cf-btn-sm"
             disabled={safePage === totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
-            Next <ChevronRight size={15} />
+            Next <ChevronRight size={14} />
           </button>
         </div>
       )}
 
-      {inspected && (
-        <div className="modal-backdrop" onClick={() => setInspected(null)}>
-          <div className="modal-card" style={{ maxWidth: "740px" }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 className="modal-title" style={{ fontSize: "1.1rem" }}>
-                Submitted Code &bull; {inspected.questionTitle || inspected.questionId}
-              </h2>
-              <button
-                type="button"
-                className="modal-close-btn"
-                aria-label="Close submitted code modal"
-                onClick={() => setInspected(null)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <pre className="code-box" style={{ maxHeight: "380px", overflowY: "auto" }}>
-              {inspected.submittedCode || "(Code snapshot unavailable)"}
-            </pre>
-          </div>
-        </div>
-      )}
+      <Dialog
+        isOpen={Boolean(inspected)}
+        onClose={() => setInspected(null)}
+        title={inspected ? `Submitted Code · ${inspected.questionTitle || inspected.questionId}` : ""}
+        description={
+          inspected
+            ? `${inspected.language} · ${inspected.status} (${inspected.passedCount}/${inspected.totalCount})`
+            : ""
+        }
+        maxWidth="720px"
+      >
+        <pre className="code-box" style={{ maxHeight: "400px", overflowY: "auto" }}>
+          {inspected?.submittedCode || "(Code snapshot unavailable)"}
+        </pre>
+      </Dialog>
     </div>
   );
 };

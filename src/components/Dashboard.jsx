@@ -1,37 +1,28 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  CheckCircle2,
-  Play,
-  BookOpen,
-  Clock,
-  Activity,
-  Code2,
-  ClipboardCheck,
+  ArrowRight,
   Bookmark,
-  Layers,
-  Award,
-  Gauge as GaugeIcon
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  Code2,
+  Play
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
 import { useDashboardStats } from "../hooks/useDashboardStats";
 import { LANGUAGES, TOPICS } from "../data/curriculum";
+import { PRACTICE_TESTS } from "../data/practiceTests";
 import { SkeletonLoader } from "./ui/SkeletonLoader";
 import { EmptyState } from "./ui/EmptyState";
-import { GlassCard } from "./ui/GlassCard";
-import { MetricCard, MiniBarsViz, MiniRingViz } from "./ui/MetricCard";
-import { PerformanceGauge } from "./ui/PerformanceGauge";
-import { CodingActivityChart } from "./ui/CodingActivityChart";
 import { ActivityHeatmap } from "./ui/ActivityHeatmap";
-import { DifficultyDonut } from "./ui/DifficultyDonut";
 import { ProgressBar } from "./ui/ProgressBar";
 import { SubmissionTable } from "./ui/SubmissionTable";
-import { FormattedInlineText } from "../utils/formatText";
 
 export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPICS }) => {
   const navigate = useNavigate();
-  const { user, isSupabaseConfigured } = useAuth();
+  const { user } = useAuth();
   const submissions = useAppStore((s) => s.submissions);
   const testAttempts = useAppStore((s) => s.testAttempts);
   const bookmarks = useAppStore((s) => s.bookmarks);
@@ -46,341 +37,350 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
     languages
   });
 
-  const last4DailyTotals = stats.dailyActivity.slice(-4).map((d) => d.total);
-  const overallSolvedPct =
-    stats.totalQuestions > 0 ? Math.round((stats.solvedCount / stats.totalQuestions) * 100) : 0;
+  // Prioritize started/unfinished topics, then foundational Java topics
+  const recommendedTopics = useMemo(() => {
+    const javaTopics = stats.topicStats.filter((t) => t.languageId === "java");
+    const inProgress = javaTopics.filter((t) => t.solvedQuestions > 0 && t.solvedQuestions < t.totalQuestions);
+    const untouched = javaTopics.filter((t) => t.solvedQuestions === 0);
+    return [...inProgress, ...untouched].slice(0, 5);
+  }, [stats.topicStats]);
+
+  const nextPracticeQuestion = stats.continuePracticingQuestions[0] || questions[0];
+  const recommendedTest = PRACTICE_TESTS[0];
+  const hasActivity = stats.totalSubmissions > 0 || stats.completedTestsCount > 0;
 
   return (
     <div className="dashboard-container">
-      {/* Developer Greeting Header */}
-      <GlassCard className="dashboard-welcome-banner" delayIndex={0}>
+      {/* Focused Student Greeting & Primary Action */}
+      <header className="cf-dash-header">
         <div>
-          <span className="dashboard-pill">
-            {user?.university || "Chitkara University"} &bull; {user?.semester || "3rd Semester"}
-          </span>
           <h1 className="dashboard-welcome-title">
             Welcome back, {user?.name || "Student"}
           </h1>
           <p className="dashboard-welcome-sub">
-            {isSupabaseConfigured
-              ? "Progress, submissions, and practice examination results are synchronized with Supabase."
-              : "Local Preview active. Metrics reflect recorded submissions and practice test results."}
+            {hasActivity
+              ? `${stats.solvedCount} of ${stats.totalQuestions} problems solved. Pick up where you left off.`
+              : "Choose a problem or topic below to start practicing."}
           </p>
         </div>
 
         <div className="dashboard-quick-actions">
-          <Link to="/practice/java" className="btn-primary">
-            <Play size={14} />
-            Java Practice (32 Topics)
+          {nextPracticeQuestion && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => navigate(`/problem/${nextPracticeQuestion.id}`)}
+            >
+              <Play size={14} />
+              <span>Continue Practicing</span>
+            </button>
+          )}
+          <Link to="/practice" className="btn-secondary">
+            <Code2 size={14} />
+            <span>Practice</span>
           </Link>
           <Link to="/tests" className="btn-secondary">
             <ClipboardCheck size={14} />
-            Practice Tests
-          </Link>
-          <Link to="/bookmarks" className="btn-secondary">
-            <Bookmark size={14} />
-            Bookmarks ({stats.bookmarksCount})
+            <span>Tests</span>
           </Link>
         </div>
-      </GlassCard>
+      </header>
 
-      {/* Four Refined KPI Cards */}
+      {/* Compact Horizontal Summary Strip */}
       {workspaceLoading ? (
-        <SkeletonLoader rows={2} height="108px" />
+        <SkeletonLoader rows={1} height="76px" />
       ) : (
-        <section aria-label="Student analytics metrics" className="cf-kpi-grid">
-          <MetricCard
-            index={0}
-            tone="emerald"
-            icon={CheckCircle2}
-            label="Questions Solved"
-            value={stats.solvedCount}
-            subtitle={`of ${stats.totalQuestions} published`}
-            actionLabel="Browse problems"
-            actionTo="/problems"
-            visualization={<MiniRingViz pct={overallSolvedPct} accent="#22c55e" />}
-          />
+        <section aria-label="Practice summary" className="cf-stat-strip">
+          <div className="cf-stat-cell">
+            <span className="cf-stat-label">Problems solved</span>
+            <div className="cf-stat-row">
+              <strong className="cf-stat-value">{stats.solvedCount}</strong>
+              <span className="cf-stat-meta">of {stats.totalQuestions}</span>
+            </div>
+          </div>
 
-          <MetricCard
-            index={1}
-            tone="orange"
-            icon={Activity}
-            label="Submissions"
-            value={stats.totalSubmissions}
-            subtitle={`${stats.successfulSubmissions} accepted`}
-            actionLabel="Submission history"
-            actionTo="/submissions"
-            visualization={<MiniBarsViz values={last4DailyTotals} accent="#f97316" />}
-          />
+          <div className="cf-stat-cell">
+            <span className="cf-stat-label">Accuracy</span>
+            <div className="cf-stat-row">
+              <strong className="cf-stat-value">{stats.accuracyPercentage}%</strong>
+              <span className="cf-stat-meta">
+                {stats.totalSubmissions > 0
+                  ? `${stats.successfulSubmissions}/${stats.totalSubmissions} accepted`
+                  : stats.performanceNote.title}
+              </span>
+            </div>
+          </div>
 
-          <MetricCard
-            index={2}
-            tone="neutral"
-            icon={Code2}
-            label="Accuracy Rate"
-            value={stats.accuracyPercentage}
-            format={(n) => `${Math.round(n)}%`}
-            subtitle={
-              stats.totalSubmissions > 0
-                ? `${stats.successfulSubmissions} / ${stats.totalSubmissions} submissions`
-                : "No submissions yet"
-            }
-            actionLabel="Practice Java"
-            actionTo="/practice/java"
-            visualization={<MiniRingViz pct={stats.accuracyPercentage} accent="#f97316" />}
-          />
+          <div className="cf-stat-cell">
+            <span className="cf-stat-label">Practice tests</span>
+            <div className="cf-stat-row">
+              <strong className="cf-stat-value">{stats.completedTestsCount}</strong>
+              <span className="cf-stat-meta">
+                {stats.completedTestsCount > 0
+                  ? `${stats.averageTestScorePct}% average`
+                  : "None taken yet"}
+              </span>
+            </div>
+          </div>
 
-          <MetricCard
-            index={3}
-            tone="neutral"
-            icon={Award}
-            label="Practice Tests"
-            value={stats.completedTestsCount}
-            subtitle={
-              stats.completedTestsCount > 0
-                ? `Avg score: ${stats.averageTestScorePct}%`
-                : "No tests attempted yet"
-            }
-            actionLabel="Open exams"
-            actionTo="/tests"
-            visualization={
-              <MiniRingViz
-                pct={stats.completedTestsCount > 0 ? stats.averageTestScorePct : 0}
-                accent="#22c55e"
-              />
-            }
-          />
+          <div className="cf-stat-cell">
+            <span className="cf-stat-label">Coding activity</span>
+            <div className="cf-stat-row">
+              <strong className="cf-stat-value">{stats.activeDaysCount}</strong>
+              <span className="cf-stat-meta">
+                active day{stats.activeDaysCount === 1 ? "" : "s"} &middot; {stats.bookmarksCount} saved
+              </span>
+            </div>
+          </div>
         </section>
       )}
 
-      {/* Coding Activity & Performance Row */}
-      <div className="cf-dashboard-bento">
-        <GlassCard
-          className="cf-col-4"
-          delayIndex={1}
-          style={{ padding: "1.15rem 1.25rem", display: "flex", flexDirection: "column" }}
-          ariaLabel="Coding Performance Gauge"
-        >
-          <div className="cf-card-head">
-            <h2 className="cf-card-title">
-              <GaugeIcon size={16} color="#a1a1aa" aria-hidden="true" />
-              Coding Performance
-            </h2>
-            <span style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Submission accuracy</span>
-          </div>
-          <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-            <PerformanceGauge
-              score={stats.accuracyPercentage}
-              unit="%"
-              caption={
-                stats.totalSubmissions > 0
-                  ? `${stats.successfulSubmissions} accepted runs`
-                  : "0 submissions yet"
-              }
-              title={stats.performanceNote.title}
-              subtitle={stats.performanceNote.subtitle}
-              ariaLabel={`Submission accuracy ${stats.accuracyPercentage}%`}
-            />
-          </div>
-        </GlassCard>
-
-        <GlassCard
-          className="cf-col-8"
-          delayIndex={2}
-          style={{ padding: "1.15rem 1.25rem" }}
-          ariaLabel="Coding Activity Chart"
-        >
-          <CodingActivityChart
-            dailyActivity={stats.dailyActivity}
-            weeklyActivity={stats.weeklyActivity}
-          />
-        </GlassCard>
-
-        <GlassCard
-          className="cf-col-7"
-          delayIndex={3}
-          style={{ padding: "1.15rem 1.25rem" }}
-          ariaLabel="Activity Heatmap"
-        >
-          <ActivityHeatmap
-            activityHeatmap={stats.activityHeatmap}
-            maxDailyActivity={stats.maxDailyActivity}
-            activeDaysCount={stats.activeDaysCount}
-          />
-        </GlassCard>
-
-        <GlassCard
-          className="cf-col-5"
-          delayIndex={4}
-          style={{ padding: "1.15rem 1.25rem" }}
-          ariaLabel="Difficulty Distribution"
-        >
-          <DifficultyDonut
-            difficultyBreakdown={stats.difficultyBreakdown}
-            solvedCount={stats.solvedCount}
-          />
-        </GlassCard>
-      </div>
-
-      {/* Language & Topic Mastery */}
-      <div className="dashboard-two-cols">
-        <GlassCard className="dashboard-panel" delayIndex={3}>
-          <div className="dashboard-panel-header">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <Code2 size={16} color="#a1a1aa" />
-              <h2 className="dashboard-panel-title">Language-Wise Progress</h2>
+      {/* Primary Two-Column Student Workflow */}
+      <div className="cf-dash-main-grid">
+        {/* Left Column: Continue Practicing + Recommended Topics */}
+        <div className="cf-dash-col">
+          <section className="cf-panel">
+            <div className="dashboard-panel-header">
+              <h2 className="dashboard-panel-title">Continue Practicing</h2>
+              <Link to="/problems" className="dashboard-link-sub">
+                All {stats.totalQuestions} problems
+              </Link>
             </div>
-            <Link to="/practice" className="dashboard-link-sub">All Languages</Link>
-          </div>
-          <div style={{ padding: "1rem 1.15rem", display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-            {stats.languageStats.map((lang, idx) => (
-              <div key={lang.id}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.83rem", marginBottom: "0.35rem" }}>
-                  <Link to={`/practice/${lang.slug}`} style={{ color: "var(--text-main)", fontWeight: 500 }}>
-                    {lang.name}
-                  </Link>
-                  <span style={{ color: "var(--text-muted)" }}>
-                    {lang.solvedQuestions}/{lang.totalQuestions} solved ({lang.progressPct}%)
-                  </span>
-                </div>
-                <ProgressBar percent={lang.progressPct} delay={idx * 0.03} />
+
+            {stats.continuePracticingQuestions.length > 0 ? (
+              <div className="cf-row-list">
+                {stats.continuePracticingQuestions.map((q) => {
+                  const isAttempted = stats.attemptedQuestionIds.includes(q.id);
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      className="cf-list-row"
+                      onClick={() => navigate(`/problem/${q.id}`)}
+                    >
+                      <div className="cf-list-row-main">
+                        <div className="cf-list-row-title">
+                          <span>{q.title}</span>
+                          {isAttempted && <span className="cf-dot-amber" title="In progress" />}
+                        </div>
+                        <div className="cf-list-row-sub">
+                          <span>{q.topicName || q.language}</span>
+                          <span>&middot;</span>
+                          <span>{q.marks || 5} marks</span>
+                        </div>
+                      </div>
+
+                      <div className="cf-list-row-right">
+                        <span
+                          className={`badge ${
+                            q.difficulty === "Easy"
+                              ? "badge-easy"
+                              : q.difficulty === "Medium"
+                              ? "badge-medium"
+                              : "badge-hard"
+                          }`}
+                        >
+                          {q.difficulty}
+                        </span>
+                        <ChevronRight size={15} className="cf-row-arrow" aria-hidden="true" />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-            ))}
-          </div>
-        </GlassCard>
+            ) : (
+              <div className="cf-panel-empty">
+                <CheckCircle2 size={18} color="#22c55e" />
+                <span>You have solved every problem in the catalog. Try a timed practice test next.</span>
+              </div>
+            )}
+          </section>
 
-        <GlassCard className="dashboard-panel" delayIndex={4}>
-          <div className="dashboard-panel-header">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <Layers size={16} color="#a1a1aa" />
-              <h2 className="dashboard-panel-title">Topic Mastery</h2>
+          <section className="cf-panel">
+            <div className="dashboard-panel-header">
+              <h2 className="dashboard-panel-title">Recommended Topics</h2>
+              <Link to="/practice/java" className="dashboard-link-sub">
+                All topics
+              </Link>
             </div>
-            <Link to="/practice/java" className="dashboard-link-sub">All 32 Topics</Link>
-          </div>
-          <div style={{ padding: "1rem 1.15rem", display: "flex", flexDirection: "column", gap: "0.8rem" }}>
-            {stats.topicStats
-              .filter((t) => t.languageId === "java")
-              .slice(0, 6)
-              .map((topic, idx) => (
-                <div key={topic.id}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.83rem", marginBottom: "0.3rem" }}>
-                    <Link to={`/practice/java/${topic.id}`} style={{ color: "var(--text-main)", fontWeight: 500 }}>
-                      {topic.name}
-                    </Link>
-                    <span style={{ color: "var(--text-muted)" }}>
+
+            <div className="cf-topic-rows">
+              {recommendedTopics.map((topic) => (
+                <Link
+                  key={topic.id}
+                  to={`/practice/${topic.languageId}/${topic.id}`}
+                  className="cf-topic-progress-row"
+                >
+                  <div className="cf-topic-progress-top">
+                    <span className="cf-topic-progress-name">{topic.name}</span>
+                    <span className="cf-topic-progress-count">
                       {topic.solvedQuestions}/{topic.totalQuestions}
                     </span>
                   </div>
                   <ProgressBar
                     percent={topic.progressPct}
-                    color="#22c55e"
-                    delay={idx * 0.03}
+                    color={topic.progressPct === 100 ? "#22c55e" : "#f97316"}
+                    height={4}
                   />
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* Right Column: Activity, Recent Submissions & Practice Opportunities */}
+        <div className="cf-dash-col">
+          {hasActivity ? (
+            <section className="cf-panel" style={{ padding: "1rem 1.15rem" }}>
+              <ActivityHeatmap
+                activityHeatmap={stats.activityHeatmap}
+                maxDailyActivity={stats.maxDailyActivity}
+                activeDaysCount={stats.activeDaysCount}
+              />
+            </section>
+          ) : (
+            <section className="cf-panel" style={{ padding: "1.1rem 1.15rem" }}>
+              <div className="cf-card-head" style={{ marginBottom: "0.75rem" }}>
+                <h2 className="dashboard-panel-title">Get Started</h2>
+                <span className="cf-stat-meta">{stats.performanceNote.title}</span>
+              </div>
+
+              <div className="cf-onboarding-steps">
+                <Link to="/practice" className="cf-onboarding-step">
+                  <span className="cf-step-num">1</span>
+                  <div className="cf-step-text">
+                    <strong>Pick a language</strong>
+                    <span>Start with Java, Python, C++, C, or JavaScript</span>
+                  </div>
+                  <ArrowRight size={14} className="cf-row-arrow" />
+                </Link>
+
+                <Link
+                  to={nextPracticeQuestion ? `/problem/${nextPracticeQuestion.id}` : "/problems"}
+                  className="cf-onboarding-step"
+                >
+                  <span className="cf-step-num">2</span>
+                  <div className="cf-step-text">
+                    <strong>Solve your first problem</strong>
+                    <span>Run sample cases and submit your solution</span>
+                  </div>
+                  <ArrowRight size={14} className="cf-row-arrow" />
+                </Link>
+
+                <Link to="/tests" className="cf-onboarding-step">
+                  <span className="cf-step-num">3</span>
+                  <div className="cf-step-text">
+                    <strong>Take a practice test</strong>
+                    <span>Check exam readiness with timed questions</span>
+                  </div>
+                  <ArrowRight size={14} className="cf-row-arrow" />
+                </Link>
+              </div>
+            </section>
+          )}
+
+          {/* Difficulty Breakdown + Language Summary */}
+          <section className="cf-panel">
+            <div className="dashboard-panel-header">
+              <h2 className="dashboard-panel-title">Progress by Difficulty</h2>
+              <Link to="/bookmarks" className="dashboard-link-sub">
+                <Bookmark size={12} style={{ verticalAlign: "-1px", marginRight: "4px" }} />
+                Bookmarks ({stats.bookmarksCount})
+              </Link>
+            </div>
+            <div className="cf-diff-summary-row">
+              {stats.difficultyBreakdown.map((d) => (
+                <div key={d.difficulty} className="cf-diff-summary-item">
+                  <span
+                    className={`cf-diff-dot ${
+                      d.difficulty === "Easy"
+                        ? "is-easy"
+                        : d.difficulty === "Medium"
+                        ? "is-medium"
+                        : "is-hard"
+                    }`}
+                  />
+                  <span className="cf-diff-name">{d.difficulty}</span>
+                  <span className="cf-diff-ratio">
+                    {d.solved}/{d.total}
+                  </span>
                 </div>
               ))}
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* Continue Practicing & Recent Submissions */}
-      <div className="dashboard-two-cols">
-        <GlassCard className="dashboard-panel" delayIndex={4}>
-          <div className="dashboard-panel-header">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <BookOpen size={16} color="#a1a1aa" />
-              <h2 className="dashboard-panel-title">Continue Practicing</h2>
             </div>
-            <Link to="/problems" className="dashboard-link-sub">
-              View all ({stats.totalQuestions})
-            </Link>
-          </div>
+          </section>
 
-          <div className="dashboard-problems-list">
-            {stats.continuePracticingQuestions.length > 0 ? (
-              stats.continuePracticingQuestions.map((q) => (
-                <div key={q.id} className="dashboard-problem-item">
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", marginBottom: "0.25rem", flexWrap: "wrap" }}>
-                      <span className={`badge ${q.difficulty === "Easy" ? "badge-easy" : q.difficulty === "Medium" ? "badge-medium" : "badge-hard"}`}>
-                        {q.difficulty}
-                      </span>
-                      <span className="badge badge-soon">{q.topicName || q.language}</span>
-                    </div>
-                    <div className="dashboard-problem-title">{q.title}</div>
-                    <div className="dashboard-problem-desc">
-                      <FormattedInlineText text={q.description} />
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => navigate(`/problem/${q.id}`)}
-                    style={{ padding: "0.38rem 0.75rem", fontSize: "0.8rem" }}
-                  >
-                    <Play size={12} />
-                    Solve
-                  </button>
-                </div>
-              ))
-            ) : (
-              <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
-                You have solved all available problems! Try a timed CE Practice Test next.
-              </div>
-            )}
-          </div>
-        </GlassCard>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          <GlassCard className="dashboard-panel" delayIndex={5}>
+          {/* Recent Submissions */}
+          <section className="cf-panel">
             <div className="dashboard-panel-header">
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Clock size={16} color="#a1a1aa" />
-                <h2 className="dashboard-panel-title">Recent Submissions</h2>
-              </div>
-              <Link to="/submissions" className="dashboard-link-sub">All Submissions</Link>
+              <h2 className="dashboard-panel-title">Recent Submissions</h2>
+              <Link to="/submissions" className="dashboard-link-sub">
+                View all
+              </Link>
             </div>
 
             {stats.recentActivity.length > 0 ? (
-              <SubmissionTable rows={stats.recentActivity.slice(0, 6)} compact />
+              <SubmissionTable rows={stats.recentActivity.slice(0, 5)} compact />
             ) : (
-              <div style={{ padding: "0.75rem" }}>
+              <div style={{ padding: "0.9rem" }}>
                 <EmptyState
                   title="No submissions recorded yet"
-                  description="Open any Java question and click Submit Code to run hidden test cases."
-                  actionLabel="Start Java Practice"
-                  actionTo="/practice/java"
+                  description="Open any problem and submit your solution to view results here."
+                  actionLabel="Browse Problems"
+                  actionTo="/problems"
                 />
               </div>
             )}
-          </GlassCard>
+          </section>
 
-          {testAttempts.length > 0 && (
-            <GlassCard className="dashboard-panel" delayIndex={6}>
+          {/* Practice Test Results or Next Practice Test */}
+          {testAttempts.length > 0 ? (
+            <section className="cf-panel">
               <div className="dashboard-panel-header">
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <ClipboardCheck size={16} color="#22c55e" />
-                  <h2 className="dashboard-panel-title">Practice Examination Scores</h2>
-                </div>
-                <Link to="/tests" className="dashboard-link-sub">Take Another</Link>
+                <h2 className="dashboard-panel-title">Recent Test Scores</h2>
+                <Link to="/tests" className="dashboard-link-sub">
+                  All tests
+                </Link>
               </div>
-              <div className="dashboard-problems-list">
-                {testAttempts.slice(0, 4).map((att) => (
-                  <div key={att.id} className="dashboard-problem-item">
-                    <div>
-                      <div className="dashboard-problem-title">{att.testTitle || att.testId}</div>
-                      <div className="activity-item-meta">
-                        <span>{att.earnedMarks}/{att.totalMarks} Marks</span>
-                        <span>&bull;</span>
+              <div className="cf-row-list">
+                {testAttempts.slice(0, 3).map((att) => (
+                  <Link key={att.id} to={`/results/${att.id}`} className="cf-list-row">
+                    <div className="cf-list-row-main">
+                      <div className="cf-list-row-title">{att.testTitle || att.testId}</div>
+                      <div className="cf-list-row-sub">
+                        <span>
+                          {att.earnedMarks}/{att.totalMarks} marks
+                        </span>
+                        <span>&middot;</span>
                         <span>{att.percentage}%</span>
                       </div>
                     </div>
-                    <Link to={`/results/${att.id}`} className="dashboard-link-sub">
-                      Report
-                    </Link>
-                  </div>
+                    <ChevronRight size={15} className="cf-row-arrow" aria-hidden="true" />
+                  </Link>
                 ))}
               </div>
-            </GlassCard>
+            </section>
+          ) : (
+            recommendedTest && (
+              <section className="cf-panel">
+                <div className="dashboard-panel-header">
+                  <h2 className="dashboard-panel-title">Practice Test Ready</h2>
+                  <Link to="/tests" className="dashboard-link-sub">
+                    All tests
+                  </Link>
+                </div>
+                <Link to={`/tests/${recommendedTest.id}`} className="cf-list-row">
+                  <div className="cf-list-row-main">
+                    <div className="cf-list-row-title">{recommendedTest.title}</div>
+                    <div className="cf-list-row-sub">
+                      <span>{recommendedTest.durationMinutes} min</span>
+                      <span>&middot;</span>
+                      <span>{recommendedTest.totalMarks} marks</span>
+                    </div>
+                  </div>
+                  <ChevronRight size={15} className="cf-row-arrow" aria-hidden="true" />
+                </Link>
+              </section>
+            )
           )}
         </div>
       </div>

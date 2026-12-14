@@ -1,29 +1,24 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 import { MotionConfig } from "motion/react";
-import { Terminal } from "lucide-react";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./hooks/useAuth";
 import { AppShell } from "./components/Navbar";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ToastContainer } from "./components/ui/ToastContainer";
 import { SkeletonLoader } from "./components/ui/SkeletonLoader";
+import { CodeForgeLogo } from "./components/ui/CodeForgeLogo";
 import { LANGUAGES, TOPICS } from "./data/curriculum";
 import { initialQuestions } from "./data/publicQuestions";
 import { PRACTICE_TESTS } from "./data/practiceTests";
 import { LandingPage } from "./components/LandingPage";
+import { SignIn } from "./components/SignIn";
+import { SignUp } from "./components/SignUp";
 import {
   fetchCurriculumAndQuestions,
   fetchPracticeTestsCatalog
 } from "./services/databaseService";
 
-// Route-level code splitting via React.lazy() & Suspense (LandingPage eager for instant FCP)
-const SignIn = lazy(() =>
-  import("./components/SignIn").then((m) => ({ default: m.SignIn }))
-);
-const SignUp = lazy(() =>
-  import("./components/SignUp").then((m) => ({ default: m.SignUp }))
-);
 const Dashboard = lazy(() =>
   import("./components/Dashboard").then((m) => ({ default: m.Dashboard }))
 );
@@ -67,7 +62,7 @@ const NotFoundPage = lazy(() =>
 function RouteLoadingFallback() {
   return (
     <div className="problems-page-container">
-      <SkeletonLoader rows={3} height="110px" />
+      <SkeletonLoader rows={3} height="88px" />
     </div>
   );
 }
@@ -77,6 +72,7 @@ function AppContent() {
   const location = useLocation();
   const isFullViewportRoute =
     location.pathname.startsWith("/problem/") || /^\/tests\/[^/]+/.test(location.pathname);
+
   const [customQuestions, setCustomQuestions] = useState(() => {
     try {
       const saved = localStorage.getItem("codeforge_custom_questions");
@@ -90,7 +86,9 @@ function AppContent() {
   const [languages, setLanguages] = useState(LANGUAGES);
   const [topics, setTopics] = useState(TOPICS);
   const [practiceTests, setPracticeTests] = useState(PRACTICE_TESTS);
-  const [activeQuestionId, setActiveQuestionId] = useState(() => initialQuestions[0]?.id || "java-second-largest-arraylist");
+  const [activeQuestionId, setActiveQuestionId] = useState(
+    () => initialQuestions[0]?.id || "java-second-largest-arraylist"
+  );
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
 
   useEffect(() => {
@@ -141,7 +139,7 @@ function AppContent() {
         <Route path="/register" element={<SignUp />} />
         <Route path="/signup" element={<SignUp />} />
 
-        {/* Protected Student & Examination Routes */}
+        {/* Protected Student & Test Routes */}
         <Route
           path="/dashboard"
           element={
@@ -269,7 +267,6 @@ function AppContent() {
           }
         />
 
-        {/* Explicit 404 Route */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
@@ -278,14 +275,14 @@ function AppContent() {
   const footerNode = (
     <footer className="footer">
       <div className="footer-brand">
-        <Terminal size={14} color="#f97316" />
-        <span>CodeForge &bull; Chitkara FEE-II Coding &amp; Assessment Platform</span>
+        <CodeForgeLogo size={20} />
       </div>
 
-      <div className="status-indicator">
-        <span className="status-dot" />
-        Server-Proxied Judge0 Sandbox
-      </div>
+      <nav className="footer-links" aria-label="Footer navigation">
+        <Link to="/problems">Problems</Link>
+        <Link to="/tests">Practice Tests</Link>
+        {!user && <Link to="/login">Sign In</Link>}
+      </nav>
     </footer>
   );
 
@@ -301,7 +298,13 @@ function AppContent() {
   return (
     <>
       <ToastContainer />
-      <AppShell isAdminUnlocked={isAdminUnlocked} footer={footerNode}>
+      <AppShell
+        isAdminUnlocked={isAdminUnlocked}
+        questions={questions}
+        languages={languages}
+        topics={topics}
+        footer={footerNode}
+      >
         {routeContent}
       </AppShell>
     </>

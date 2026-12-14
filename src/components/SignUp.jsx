@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Link, useNavigate, Navigate } from "react-router-dom";
-import { Terminal, Lock, Mail, User, Hash, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
+import { Lock, Mail, User, Hash, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
+import { Input, Select } from "./ui/Input";
+import { Button } from "./ui/Button";
 
 export const SignUp = () => {
   const navigate = useNavigate();
@@ -31,17 +33,17 @@ export const SignUp = () => {
       newErrors.name = "Full name must be at least 2 characters.";
     }
     if (!email.trim()) {
-      newErrors.email = "Email is required.";
+      newErrors.email = "Email address is required.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      newErrors.email = "Please enter a valid email address.";
+      newErrors.email = "Enter a valid email address.";
     }
     if (!password) {
       newErrors.password = "Password is required.";
     } else if (password.length < 6) {
-      newErrors.password = "Password must contain at least 6 characters.";
+      newErrors.password = "Password must be at least 6 characters.";
     }
     if (!confirmPassword) {
-      newErrors.confirmPassword = "Confirm password is required.";
+      newErrors.confirmPassword = "Please confirm your password.";
     } else if (password !== confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match.";
     }
@@ -66,9 +68,9 @@ export const SignUp = () => {
       if (result.success) {
         if (result.requiresEmailConfirmation) {
           setInfoMessage(result.message);
-          addToast("Check your email to confirm registration", "info");
+          addToast("Check your email to confirm your account", "info");
         } else {
-          addToast("Welcome to CodeForge! Account created.", "success");
+          addToast("Account created", "success");
           navigate("/dashboard", { replace: true });
         }
       } else {
@@ -83,165 +85,132 @@ export const SignUp = () => {
     <div className="auth-page-container">
       <div className="auth-card">
         <div className="auth-header">
-          <Link to="/" className="nav-brand" style={{ justifyContent: "center", marginBottom: "1.25rem" }}>
-            <div className="logo-badge">
-              <Terminal size={20} strokeWidth={2.5} />
-            </div>
-            <div className="brand-title">
-              Code<span>Forge</span>
-            </div>
-          </Link>
-          <h1 className="auth-title">Create Student Account</h1>
+          <h1 className="auth-title">Create your account</h1>
           <p className="auth-subtitle">
-            Register to track your topic progress, coding submissions, and practice test scores.
+            Save solutions, track topic progress, and take timed practice tests.
           </p>
         </div>
 
         {serverError && (
           <div className="auth-error-alert" role="alert">
-            <AlertCircle size={16} />
+            <AlertCircle size={15} style={{ flexShrink: 0 }} />
             <span>{serverError}</span>
           </div>
         )}
 
         {infoMessage && (
           <div className="auth-success-alert" role="status">
-            <CheckCircle2 size={16} />
+            <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
             <span>{infoMessage}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          <div className="form-group">
-            <label htmlFor="reg-name" className="form-label">Full Name</label>
-            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-              <input
-                id="reg-name"
-                type="text"
-                className="form-input"
-                style={{ width: "100%", paddingLeft: "2.5rem" }}
-                placeholder="e.g. Akshat Singla"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
-                }}
-                autoComplete="name"
-                required
-              />
-              <User size={16} style={{ position: "absolute", left: "0.85rem", color: "var(--text-dim)" }} />
-            </div>
-            {errors.name && <span className="field-error-text">{errors.name}</span>}
+          <Input
+            id="reg-name"
+            type="text"
+            label="Full Name"
+            icon={User}
+            placeholder="Enter your full name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
+            }}
+            error={errors.name}
+            autoComplete="name"
+            required
+          />
+
+          <div className="cf-auth-two-col">
+            <Input
+              id="reg-roll"
+              type="text"
+              label="Roll Number (Optional)"
+              icon={Hash}
+              placeholder="e.g. 2510990101"
+              value={rollNumber}
+              onChange={(e) => setRollNumber(e.target.value)}
+            />
+
+            <Select
+              id="reg-sem"
+              label="Semester"
+              value={semester}
+              onChange={(e) => setSemester(e.target.value)}
+            >
+              <option value="1st Semester">1st Semester</option>
+              <option value="2nd Semester">2nd Semester</option>
+              <option value="3rd Semester">3rd Semester</option>
+              <option value="4th Semester">4th Semester</option>
+              <option value="5th Semester">5th Semester</option>
+              <option value="6th Semester">6th Semester</option>
+              <option value="7th Semester">7th Semester</option>
+              <option value="8th Semester">8th Semester</option>
+            </Select>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
-            <div className="form-group">
-              <label htmlFor="reg-roll" className="form-label">Roll Number (Optional)</label>
-              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                <input
-                  id="reg-roll"
-                  type="text"
-                  className="form-input"
-                  style={{ width: "100%", paddingLeft: "2.35rem" }}
-                  placeholder="251099xxxx"
-                  value={rollNumber}
-                  onChange={(e) => setRollNumber(e.target.value)}
-                />
-                <Hash size={15} style={{ position: "absolute", left: "0.8rem", color: "var(--text-dim)" }} />
-              </div>
-            </div>
+          <Input
+            id="reg-email"
+            type="email"
+            label="Email Address"
+            icon={Mail}
+            placeholder="you@example.edu"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
+            }}
+            error={errors.email}
+            autoComplete="email"
+            required
+          />
 
-            <div className="form-group">
-              <label htmlFor="reg-sem" className="form-label">Semester</label>
-              <select
-                id="reg-sem"
-                className="form-select"
-                value={semester}
-                onChange={(e) => setSemester(e.target.value)}
-              >
-                <option value="2nd Semester">2nd Semester</option>
-                <option value="3rd Semester">3rd Semester</option>
-                <option value="4th Semester">4th Semester</option>
-                <option value="5th Semester">5th Semester</option>
-              </select>
-            </div>
-          </div>
+          <Input
+            id="reg-password"
+            type="password"
+            label="Password"
+            icon={Lock}
+            showPasswordToggle
+            placeholder="At least 6 characters"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (errors.password) setErrors((prev) => ({ ...prev, password: "" }));
+            }}
+            error={errors.password}
+            autoComplete="new-password"
+            required
+          />
 
-          <div className="form-group">
-            <label htmlFor="reg-email" className="form-label">Email Address</label>
-            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-              <input
-                id="reg-email"
-                type="email"
-                className="form-input"
-                style={{ width: "100%", paddingLeft: "2.5rem" }}
-                placeholder="you@chitkara.edu.in"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
-                }}
-                autoComplete="email"
-                required
-              />
-              <Mail size={16} style={{ position: "absolute", left: "0.85rem", color: "var(--text-dim)" }} />
-            </div>
-            {errors.email && <span className="field-error-text">{errors.email}</span>}
-          </div>
+          <Input
+            id="reg-confirm"
+            type="password"
+            label="Confirm Password"
+            icon={Lock}
+            showPasswordToggle
+            placeholder="Re-enter your password"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: "" }));
+            }}
+            error={errors.confirmPassword}
+            autoComplete="new-password"
+            required
+          />
 
-          <div className="form-group">
-            <label htmlFor="reg-password" className="form-label">Password</label>
-            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-              <input
-                id="reg-password"
-                type="password"
-                className="form-input"
-                style={{ width: "100%", paddingLeft: "2.5rem" }}
-                placeholder="At least 6 characters"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (errors.password) setErrors((prev) => ({ ...prev, password: "" }));
-                }}
-                autoComplete="new-password"
-                required
-              />
-              <Lock size={16} style={{ position: "absolute", left: "0.85rem", color: "var(--text-dim)" }} />
-            </div>
-            {errors.password && <span className="field-error-text">{errors.password}</span>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="reg-confirm" className="form-label">Confirm Password</label>
-            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-              <input
-                id="reg-confirm"
-                type="password"
-                className="form-input"
-                style={{ width: "100%", paddingLeft: "2.5rem" }}
-                placeholder="Re-enter password"
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: "" }));
-                }}
-                autoComplete="new-password"
-                required
-              />
-              <Lock size={16} style={{ position: "absolute", left: "0.85rem", color: "var(--text-dim)" }} />
-            </div>
-            {errors.confirmPassword && <span className="field-error-text">{errors.confirmPassword}</span>}
-          </div>
-
-          <button
+          <Button
             type="submit"
-            className="btn-primary"
-            style={{ width: "100%", padding: "0.75rem", marginTop: "0.5rem" }}
-            disabled={isSubmitting}
+            variant="primary"
+            fullWidth
+            size="lg"
+            loading={isSubmitting}
+            style={{ marginTop: "0.25rem" }}
           >
             <span>{isSubmitting ? "Creating Account..." : "Create Account"}</span>
-            <ArrowRight size={16} />
-          </button>
+            <ArrowRight size={15} />
+          </Button>
         </form>
 
         <div className="auth-footer-link">

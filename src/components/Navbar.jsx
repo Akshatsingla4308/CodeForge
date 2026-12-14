@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
-  Terminal,
   Code2,
   ListChecks,
   LogOut,
@@ -15,50 +14,48 @@ import {
   X,
   ChevronDown,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Search
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import { CodeForgeLogo } from "./ui/CodeForgeLogo";
+import { DropdownMenu } from "./ui/DropdownMenu";
+import { CommandMenu } from "./ui/CommandMenu";
 
 function getPageLabel(pathname) {
   if (pathname.startsWith("/dashboard")) return "Dashboard";
-  if (pathname.startsWith("/practice")) return "Practice Curriculum";
-  if (pathname.startsWith("/problems")) return "Problem Archive";
-  if (pathname.startsWith("/tests")) return "Practice Examinations";
-  if (pathname.startsWith("/results")) return "Examination Report";
+  if (pathname.startsWith("/practice")) return "Practice";
+  if (pathname.startsWith("/problems")) return "Problems";
+  if (pathname.startsWith("/tests")) return "Tests";
+  if (pathname.startsWith("/results")) return "Test Results";
   if (pathname.startsWith("/submissions")) return "Submissions";
   if (pathname.startsWith("/bookmarks")) return "Bookmarks";
-  if (pathname.startsWith("/profile")) return "Profile & Settings";
-  if (pathname.startsWith("/admin")) return "Admin Portal";
+  if (pathname.startsWith("/profile")) return "Profile";
+  if (pathname.startsWith("/admin")) return "Admin";
   return "CodeForge";
 }
 
-export const AppShell = ({ isAdminUnlocked, children, footer }) => {
+export const AppShell = ({
+  isAdminUnlocked,
+  questions = [],
+  languages = [],
+  topics = [],
+  children,
+  footer
+}) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout, isSupabaseConfigured } = useAuth();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [openMobilePath, setOpenMobilePath] = useState(null);
-  const [openProfilePath, setOpenProfilePath] = useState(null);
-  const profileRef = useRef(null);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   const mobileMenuOpen = openMobilePath === location.pathname;
-  const profileMenuOpen = openProfilePath === location.pathname;
 
   const setMobileMenuOpen = useCallback(
     (updater) => {
       setOpenMobilePath((prev) => {
-        const cur = prev === location.pathname;
-        const next = typeof updater === "function" ? updater(cur) : updater;
-        return next ? location.pathname : null;
-      });
-    },
-    [location.pathname]
-  );
-
-  const setProfileMenuOpen = useCallback(
-    (updater) => {
-      setOpenProfilePath((prev) => {
         const cur = prev === location.pathname;
         const next = typeof updater === "function" ? updater(cur) : updater;
         return next ? location.pathname : null;
@@ -82,26 +79,19 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
   }, []);
 
   useEffect(() => {
-    if (!profileMenuOpen) return undefined;
+    if (!user) return undefined;
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setOpenProfilePath(null);
-    };
-    const onPointerDown = (e) => {
-      if (profileRef.current && !profileRef.current.contains(e.target)) {
-        setOpenProfilePath(null);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((o) => !o);
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [profileMenuOpen]);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [user]);
 
   const handleLogout = async () => {
     setMobileMenuOpen(false);
-    setProfileMenuOpen(false);
     await logout();
     navigate("/login", { replace: true, state: null });
   };
@@ -115,9 +105,9 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
 
   const navItems = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/practice", label: "Languages", icon: Code2 },
-    { to: "/problems", label: "Questions", icon: ListChecks },
-    { to: "/tests", label: "Practice Tests", icon: ClipboardCheck },
+    { to: "/practice", label: "Practice", icon: Code2 },
+    { to: "/problems", label: "Problems", icon: ListChecks },
+    { to: "/tests", label: "Tests", icon: ClipboardCheck },
     { to: "/submissions", label: "Submissions", icon: History },
     { to: "/bookmarks", label: "Bookmarks", icon: Bookmark },
     ...(isAdminAuthorized
@@ -125,45 +115,51 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
       : [])
   ];
 
-  // Public Top Navbar (Landing, Sign In, Register, or logged-out routes)
+  // Public Top Navigation (Landing, Sign In, Register)
   if (!user) {
     return (
       <div className="app-container">
         <header className="navbar">
-          <Link to="/" className="nav-brand">
-            <div className="logo-badge">
-              <Terminal size={16} strokeWidth={2.4} aria-hidden="true" />
-            </div>
-            <div className="brand-title">
-              Code<span>Forge</span>
-            </div>
-          </Link>
+          <div className="navbar-inner">
+            <div className="navbar-left">
+              <Link to="/" className="nav-brand">
+                <CodeForgeLogo size={26} />
+              </Link>
 
-          <nav className="nav-auth" aria-label="Public navigation">
-            <span
-              className="cf-status-dot-pill hide-sm"
-              title={
-                isSupabaseConfigured
-                  ? "Supabase Authentication & Database Connected"
-                  : "Local Preview Mode"
-              }
-            >
-              <span
-                className="cf-status-dot"
-                style={{ background: isSupabaseConfigured ? "var(--green)" : "var(--amber)" }}
-              />
-              {isSupabaseConfigured ? "Supabase Live" : "Local Preview"}
-            </span>
-            <Link to="/login" className="nav-btn">
-              Sign In
-            </Link>
-            <Link to="/register" className="btn-primary" style={{ padding: "0.38rem 0.85rem", fontSize: "0.82rem" }}>
-              Get Started
-            </Link>
-          </nav>
+              <nav className="nav-links hide-mobile" aria-label="Primary navigation">
+                <Link
+                  to="/problems"
+                  className={`nav-btn ${isActive("/problems") ? "active" : ""}`}
+                >
+                  Problems
+                </Link>
+                <Link
+                  to="/tests"
+                  className={`nav-btn ${isActive("/tests") ? "active" : ""}`}
+                >
+                  Practice Tests
+                </Link>
+              </nav>
+            </div>
+
+            <nav className="nav-auth" aria-label="Account actions">
+              <Link
+                to="/login"
+                className={`nav-btn ${location.pathname === "/login" || location.pathname === "/signin" ? "active" : ""}`}
+              >
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                className="btn-primary cf-btn-sm"
+              >
+                Get Started
+              </Link>
+            </nav>
+          </div>
         </header>
 
-        <main style={{ display: "flex", flexDirection: "column", flex: 1 }}>{children}</main>
+        <main className="cf-main-area">{children}</main>
         {footer}
       </div>
     );
@@ -173,17 +169,12 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
 
   return (
     <div className="cf-shell">
-      {/* Desktop Collapsible Linear Sidebar */}
+      {/* Collapsible Left Navigation Sidebar */}
       <aside className={`cf-sidebar ${sidebarCollapsed ? "is-collapsed" : ""}`} aria-label="Primary sidebar">
         <div className="cf-sidebar-head">
           {!sidebarCollapsed && (
             <Link to="/dashboard" className="nav-brand">
-              <div className="logo-badge">
-                <Terminal size={16} strokeWidth={2.4} aria-hidden="true" />
-              </div>
-              <div className="brand-title">
-                Code<span>Forge</span>
-              </div>
+              <CodeForgeLogo size={24} />
             </Link>
           )}
 
@@ -194,7 +185,7 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
           </button>
         </div>
 
@@ -216,32 +207,6 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
             );
           })}
         </nav>
-
-        <div className="cf-sidebar-foot">
-          {!sidebarCollapsed && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.45rem",
-                padding: "0.25rem 0.5rem",
-                fontSize: "0.74rem",
-                color: "var(--text-dim)"
-              }}
-              title={
-                isSupabaseConfigured
-                  ? "Connected to live Supabase PostgreSQL & Auth"
-                  : "Running in Local Preview mode"
-              }
-            >
-              <span
-                className="cf-status-dot"
-                style={{ background: isSupabaseConfigured ? "var(--green)" : "var(--amber)" }}
-              />
-              <span>{isSupabaseConfigured ? "Supabase Live" : "Local Preview"}</span>
-            </div>
-          )}
-        </div>
       </aside>
 
       {/* Main Content Area + Minimal Top Bar */}
@@ -258,68 +223,79 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
               {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
 
-            <span style={{ fontSize: "0.86rem", fontWeight: 500, color: "var(--text-muted)" }}>
-              {getPageLabel(location.pathname)}
-            </span>
+            <span className="cf-topbar-title">{getPageLabel(location.pathname)}</span>
           </div>
 
           <div className="nav-auth">
-            <div className="cf-profile-wrap" ref={profileRef}>
-              <button
-                type="button"
-                className="cf-profile-trigger"
-                onClick={() => setProfileMenuOpen((p) => !p)}
-                aria-expanded={profileMenuOpen}
-                aria-haspopup="menu"
-                aria-label="Account menu"
-              >
-                <span className="cf-profile-avatar">{userInitial}</span>
-                <span className="hide-sm">{user.name}</span>
-                <ChevronDown size={13} color="#71717a" aria-hidden="true" />
-              </button>
+            <button
+              type="button"
+              className="cf-topbar-search hide-sm"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Open command menu"
+            >
+              <Search size={13} aria-hidden="true" />
+              <span>Search</span>
+              <kbd className="cf-kbd">Ctrl K</kbd>
+            </button>
 
-              {profileMenuOpen && (
-                <div className="cf-profile-menu" role="menu">
+            <DropdownMenu
+              trigger={({ open, toggle }) => (
+                <button
+                  type="button"
+                  className="cf-profile-trigger"
+                  onClick={toggle}
+                  aria-expanded={open}
+                  aria-haspopup="menu"
+                  aria-label="Account menu"
+                >
+                  <span className="cf-profile-avatar">{userInitial}</span>
+                  <span className="hide-sm">{user.name}</span>
+                  <ChevronDown size={13} color="#71717a" aria-hidden="true" />
+                </button>
+              )}
+            >
+              {({ close }) => (
+                <>
                   <div className="cf-profile-menu-head">
-                    <div style={{ fontWeight: 600, fontSize: "0.82rem", color: "#fafafa" }}>
-                      {user.name}
-                    </div>
-                    <div style={{ fontSize: "0.72rem", color: "#71717a", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {user.email}
-                    </div>
+                    <div className="cf-menu-user-name">{user.name}</div>
+                    <div className="cf-menu-user-email">{user.email}</div>
                   </div>
                   <Link
                     to="/profile"
                     role="menuitem"
                     className="cf-profile-menu-item"
-                    onClick={() => setProfileMenuOpen(false)}
+                    onClick={close}
                   >
                     <User size={14} aria-hidden="true" />
-                    <span>Profile &amp; Settings</span>
+                    <span>Profile</span>
                   </Link>
                   {isAdminAuthorized && (
                     <Link
                       to="/admin"
                       role="menuitem"
                       className="cf-profile-menu-item"
-                      onClick={() => setProfileMenuOpen(false)}
+                      onClick={close}
                     >
                       <ShieldCheck size={14} aria-hidden="true" />
-                      <span>Admin Portal</span>
+                      <span>Admin</span>
                     </Link>
                   )}
+                  <div className="cf-menu-divider" />
                   <button
                     type="button"
                     role="menuitem"
                     className="cf-profile-menu-item is-danger"
-                    onClick={handleLogout}
+                    onClick={() => {
+                      close();
+                      handleLogout();
+                    }}
                   >
                     <LogOut size={14} aria-hidden="true" />
                     <span>Sign Out</span>
                   </button>
-                </div>
+                </>
               )}
-            </div>
+            </DropdownMenu>
           </div>
         </header>
 
@@ -341,14 +317,25 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
                 </Link>
               );
             })}
-            <div style={{ height: "1px", background: "var(--border)", margin: "0.5rem 0" }} />
+            <div className="cf-menu-divider" style={{ margin: "0.5rem 0" }} />
+            <button
+              type="button"
+              className="cf-sidebar-link"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setCommandOpen(true);
+              }}
+            >
+              <Search size={16} aria-hidden="true" />
+              <span>Quick Jump</span>
+            </button>
             <Link
               to="/profile"
               className={`cf-sidebar-link ${isActive("/profile") ? "active" : ""}`}
               onClick={() => setMobileMenuOpen(false)}
             >
               <User size={16} aria-hidden="true" />
-              <span>Profile &amp; Settings</span>
+              <span>Profile</span>
             </Link>
             <button
               type="button"
@@ -362,9 +349,17 @@ export const AppShell = ({ isAdminUnlocked, children, footer }) => {
           </nav>
         )}
 
-        <main style={{ display: "flex", flexDirection: "column", flex: 1 }}>{children}</main>
+        <main className="cf-main-area">{children}</main>
         {footer}
       </div>
+
+      <CommandMenu
+        isOpen={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        questions={questions}
+        languages={languages}
+        topics={topics}
+      />
     </div>
   );
 };

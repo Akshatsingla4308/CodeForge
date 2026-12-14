@@ -8,19 +8,19 @@ export const PRACTICE_TESTS = [
     id: "ce-java-mock-1",
     title: "CE-Style Java Practice Test 01: Collections & Stack",
     description:
-      "Independent practice assessment modeled after the 25-mark Chitkara Coding Evaluation pattern: 5 conceptual MCQs (1 mark each), 2 medium coding functions (5 marks each), and 1 comprehensive problem (10 marks).",
+      "Timed 25-mark assessment with 5 multiple-choice questions and 3 coding problems covering Java Collections and Stack.",
     mode: "ce_style",
-    modeLabel: "CE-Style Practice Test",
+    modeLabel: "25-Mark Practice Test",
     languageId: "java",
     language: "Java",
     durationMinutes: 45,
     totalMarks: 25,
     instructions: [
-      "This independent practice test contains 8 questions totaling 25 marks (5 MCQs of 1 mark, 2 coding problems of 5 marks, and 1 coding problem of 10 marks).",
-      "Coding questions use locked main methods: write your logic strictly inside the provided method signature.",
-      "Click 'Run Code' to verify public sample cases and 'Save Answer' to store your code or MCQ choice before moving on.",
-      "Final scores are computed server-side using 5 hidden test cases per coding question with proportional partial marking.",
-      "The examination auto-submits automatically when the countdown timer reaches 00:00."
+      "Includes 8 questions totaling 25 marks: 5 MCQs (1 mark each), 2 coding problems (5 marks each), and 1 coding problem (10 marks).",
+      "Write your solution inside the provided method signature without altering the locked code.",
+      "Use Run to check sample test cases and Save Answer to mark each question before moving on.",
+      "Final scores are calculated across hidden test cases with proportional partial marks.",
+      "The test submits automatically when the countdown timer reaches 00:00."
     ],
     questions: [
       {
@@ -120,17 +120,17 @@ export const PRACTICE_TESTS = [
     id: "ce-java-mock-2",
     title: "CE-Style Java Practice Test 02: Arrays, OOP & Sliding Window",
     description:
-      "25-mark simulated practice test focusing on Java OOP design, Two Pointers, and Sliding Window problems.",
+      "25-mark timed practice test covering Java OOP design, Two Pointers, and Sliding Window problems.",
     mode: "ce_style",
-    modeLabel: "CE-Style Practice Test",
+    modeLabel: "25-Mark Practice Test",
     languageId: "java",
     language: "Java",
     durationMinutes: 45,
     totalMarks: 25,
     instructions: [
-      "Format: 5 MCQs (1 mark each) + 2 Coding Questions (5 marks each) + 1 Coding Question (10 marks).",
-      "For OOP coding questions, implement the required class methods without renaming the class or adding a main method.",
-      "Partial credit is awarded proportionally for hidden test cases passed."
+      "Format: 5 MCQs (1 mark each), 2 coding problems (5 marks each), and 1 coding problem (10 marks).",
+      "Implement the required class and methods inside the editable code section.",
+      "Partial credit is awarded proportionally based on hidden test cases passed."
     ],
     questions: [
       {
@@ -220,16 +220,16 @@ export const PRACTICE_TESTS = [
     id: "mini-collections-1",
     title: "Topic Mini Test: Java Sets & Maps Sprint",
     description:
-      "Focused 15-mark topic assessment on HashSet, TreeSet, and HashMap mastery.",
+      "Focused 15-mark practice sprint on HashSet, TreeSet, and HashMap.",
     mode: "topic_mini",
-    modeLabel: "Topic Mini Test",
+    modeLabel: "Topic Mini",
     languageId: "java",
     language: "Java",
     durationMinutes: 25,
     totalMarks: 15,
     instructions: [
-      "5 rapid-fire MCQs (1 mark each) + 2 HashSet/HashMap coding problems (5 marks each).",
-      "Designed for quick topic revision before lab evaluations."
+      "5 multiple-choice questions (1 mark each) and 2 coding problems (5 marks each).",
+      "Designed for focused topic revision."
     ],
     questions: [
       {
@@ -297,9 +297,9 @@ export const PRACTICE_TESTS = [
     id: "mixed-dsa-1",
     title: "Mixed-Topic Assessment: Two Pointers, Heap & Deque",
     description:
-      "20-mark mixed practice test combining Two Pointers, PriorityQueue, and monotonic Deque patterns.",
+      "20-mark mixed practice test covering Two Pointers, PriorityQueue, and Deque patterns.",
     mode: "mixed",
-    modeLabel: "Mixed-Topic Practice Test",
+    modeLabel: "Mixed Topic",
     languageId: "java",
     language: "Java",
     durationMinutes: 35,

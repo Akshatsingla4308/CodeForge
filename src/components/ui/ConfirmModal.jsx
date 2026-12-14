@@ -32,12 +32,12 @@ export const ConfirmModal = ({
       onClick={() => !isBusy && onCancel?.()}
     >
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header" style={{ marginBottom: "1rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-            <div className="feature-icon-wrapper" style={{ width: "34px", height: "34px" }}>
-              <AlertTriangle size={17} />
+        <div className="modal-header">
+          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+            <div className={`cf-dialog-icon ${variant === "danger" ? "is-danger" : ""}`}>
+              <AlertTriangle size={16} aria-hidden="true" />
             </div>
-            <h2 id="confirm-modal-title" className="modal-title" style={{ fontSize: "1.15rem" }}>
+            <h2 id="confirm-modal-title" className="modal-title">
               {title}
             </h2>
           </div>
@@ -48,15 +48,13 @@ export const ConfirmModal = ({
             disabled={isBusy}
             aria-label="Close confirmation dialog"
           >
-            <X size={18} />
+            <X size={17} />
           </button>
         </div>
 
-        <p style={{ color: "var(--text-muted)", fontSize: "0.92rem", lineHeight: 1.55, marginBottom: "1.5rem" }}>
-          {message}
-        </p>
+        <p className="cf-dialog-message">{message}</p>
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
+        <div className="cf-dialog-actions">
           <button
             type="button"
             className="btn-secondary"

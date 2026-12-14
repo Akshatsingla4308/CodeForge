@@ -32,9 +32,9 @@ export const BookmarksPage = ({ questions = [] }) => {
   return (
     <div className="problems-page-container">
       <div className="problems-header">
-        <h1 className="problems-title">Bookmarked Questions</h1>
+        <h1 className="problems-title">Bookmarks</h1>
         <p className="problems-subtitle">
-          Save high-priority Chitkara exam questions and attach personal revision notes.
+          Save problems for quick revision and keep personal notes.
         </p>
       </div>
 
@@ -45,7 +45,7 @@ export const BookmarksPage = ({ questions = [] }) => {
             return (
               <div key={question.id} className="problem-expanded-card">
                 <div className="problem-card-top-row">
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
                     <h2 className="problem-card-title">{question.title}</h2>
                     <span className="badge badge-lang">{question.language}</span>
                     <span className="badge badge-soon">{question.topicName}</span>
@@ -62,7 +62,7 @@ export const BookmarksPage = ({ questions = [] }) => {
                     </span>
                   </div>
 
-                  <span style={{ fontSize: "0.78rem", color: "var(--text-dim)" }}>
+                  <span style={{ fontSize: "0.76rem", color: "var(--text-dim)" }}>
                     Saved {new Date(createdAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -75,7 +75,7 @@ export const BookmarksPage = ({ questions = [] }) => {
                   <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                     <input
                       type="text"
-                      className="form-input"
+                      className="form-input cf-input-control"
                       style={{ flex: 1, minWidth: "220px" }}
                       placeholder="Add revision note (e.g. Watch out for negative numbers)..."
                       value={noteDraft}
@@ -83,28 +83,27 @@ export const BookmarksPage = ({ questions = [] }) => {
                     />
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="btn-primary cf-btn-sm"
                       onClick={async () => {
                         await updateBookmarkNote(user?.id, question.id, noteDraft);
                         setEditingId(null);
                       }}
-                      style={{ padding: "0.45rem 0.75rem" }}
                     >
-                      <Check size={14} /> Save Note
+                      <Check size={13} /> Save Note
                     </button>
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="btn-secondary cf-btn-sm"
                       onClick={() => setEditingId(null)}
-                      style={{ padding: "0.45rem 0.75rem" }}
+                      aria-label="Cancel editing note"
                     >
-                      <X size={14} />
+                      <X size={13} />
                     </button>
                   </div>
                 ) : (
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--bg-surface)", padding: "0.6rem 0.85rem", borderRadius: "8px", border: "1px solid var(--border)" }}>
-                    <span style={{ fontSize: "0.84rem", color: note ? "var(--text-main)" : "var(--text-dim)" }}>
-                      {note ? `Note: ${note}` : "No revision note added yet."}
+                  <div className="cf-bookmark-note-bar">
+                    <span style={{ fontSize: "0.83rem", color: note ? "var(--text-main)" : "var(--text-dim)" }}>
+                      {note ? `Note: ${note}` : "No note added yet."}
                     </span>
                     <button
                       type="button"
@@ -123,20 +122,19 @@ export const BookmarksPage = ({ questions = [] }) => {
                 <div className="problem-card-action-bar">
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="btn-ghost cf-btn-sm"
                     onClick={() => user?.id && toggleBookmark(user.id, question.id)}
-                    style={{ padding: "0.42rem 0.8rem", fontSize: "0.82rem", color: "#fca5a5" }}
+                    style={{ color: "#f87171" }}
                   >
-                    <Trash2 size={14} /> Remove Bookmark
+                    <Trash2 size={13} /> Remove Bookmark
                   </button>
 
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="btn-secondary cf-btn-sm"
                     onClick={() => navigate(`/problem/${question.id}`)}
-                    style={{ padding: "0.45rem 1rem", fontSize: "0.85rem" }}
                   >
-                    <Play size={13} fill="#fff" /> Solve Challenge
+                    <Play size={12} /> Solve Problem
                   </button>
                 </div>
               </div>
@@ -147,9 +145,9 @@ export const BookmarksPage = ({ questions = [] }) => {
         <EmptyState
           icon={Bookmark}
           title="No bookmarked questions yet"
-          description="Click the bookmark icon on any coding problem to save it here for quick revision."
-          actionLabel="Browse Java Topics"
-          actionTo="/practice/java"
+          description="Bookmark any problem while browsing or coding to save it here."
+          actionLabel="Browse Problems"
+          actionTo="/problems"
         />
       )}
     </div>

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Home } from "lucide-react";
+import { ArrowLeft, Home } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 
 export const NotFoundPage = () => {
@@ -8,27 +8,22 @@ export const NotFoundPage = () => {
 
   return (
     <div className="auth-page-container">
-      <div className="auth-card" style={{ textAlign: "center", maxWidth: "480px" }}>
-        <div className="feature-icon-wrapper" style={{ margin: "0 auto 1.25rem", width: "56px", height: "56px" }}>
-          <AlertTriangle size={28} />
-        </div>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.85rem", color: "var(--orange-400)", fontWeight: 700, marginBottom: "0.4rem" }}>
-          ERROR 404
-        </div>
-        <h1 className="auth-title" style={{ marginBottom: "0.6rem" }}>
-          Page Not Found
+      <div className="auth-card" style={{ textAlign: "center", maxWidth: "440px" }}>
+        <div className="cf-404-code">404</div>
+        <h1 className="auth-title" style={{ marginTop: "0.4rem" }}>
+          Page not found
         </h1>
-        <p className="auth-subtitle" style={{ marginBottom: "1.75rem" }}>
-          The route you requested does not exist on CodeForge. Check the URL or navigate back to your workspace.
+        <p className="auth-subtitle" style={{ marginBottom: "1.5rem" }}>
+          The page you are looking for does not exist or has moved.
         </p>
-        <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
-          <Link to={user ? "/dashboard" : "/"} className="btn-primary" style={{ textDecoration: "none" }}>
-            <Home size={16} />
-            {user ? "Back to Dashboard" : "Back to Home"}
+        <div style={{ display: "flex", gap: "0.65rem", justifyContent: "center", flexWrap: "wrap" }}>
+          <Link to={user ? "/dashboard" : "/"} className="btn-primary">
+            <Home size={15} />
+            <span>{user ? "Back to Dashboard" : "Back to Home"}</span>
           </Link>
-          <Link to="/practice" className="btn-secondary" style={{ textDecoration: "none" }}>
-            <ArrowLeft size={16} />
-            Browse Practice
+          <Link to="/practice" className="btn-secondary">
+            <ArrowLeft size={15} />
+            <span>Browse Practice</span>
           </Link>
         </div>
       </div>

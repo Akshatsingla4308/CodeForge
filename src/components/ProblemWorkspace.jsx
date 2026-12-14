@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import {
-  Info,
+  FileText,
   Bookmark,
   BookmarkCheck,
   Lightbulb,
@@ -24,6 +24,7 @@ import { runPublicTestCases, submitSolutionToJudge } from "../services/execution
 import { CodeEditorPanel } from "./CodeEditorPanel";
 import { TestCaseResultsPanel } from "./TestCaseResultsPanel";
 import { ConfirmModal } from "./ui/ConfirmModal";
+import { DropdownMenu } from "./ui/DropdownMenu";
 import { FormattedInlineText } from "../utils/formatText";
 
 function resolveStarterCode(question, lang) {
@@ -35,13 +36,21 @@ function resolveStarterCode(question, lang) {
     return question.starterCode || "";
   }
   if (lang === "Python") return `print("${question.expectedOutput || "Hello"}")`;
-  if (lang === "C") return `#include <stdio.h>\nint main() {\n    printf("${question.expectedOutput || "Hello"}\\n");\n    return 0;\n}`;
-  if (lang === "C++") return `#include <iostream>\nusing namespace std;\nint main() {\n    cout << "${question.expectedOutput || "Hello"}" << endl;\n    return 0;\n}`;
+  if (lang === "C") {
+    return `#include <stdio.h>\nint main() {\n    printf("${question.expectedOutput || "Hello"}\\n");\n    return 0;\n}`;
+  }
+  if (lang === "C++") {
+    return `#include <iostream>\nusing namespace std;\nint main() {\n    cout << "${question.expectedOutput || "Hello"}" << endl;\n    return 0;\n}`;
+  }
   if (lang === "JavaScript") return `console.log("${question.expectedOutput || "Hello"}");`;
   return question.starterCode || "";
 }
 
-export const ProblemWorkspace = ({ questions = [], activeQuestionId, setActiveQuestionId }) => {
+export const ProblemWorkspace = ({
+  questions = [],
+  activeQuestionId,
+  setActiveQuestionId
+}) => {
   const { questionId: routeQuestionId } = useParams();
   const location = useLocation();
   const { user, logout } = useAuth();
@@ -142,6 +151,7 @@ const ProblemWorkspaceInner = ({
     return saved ? saved.code : resolveStarterCode(currentQuestion, selectedLang);
   });
   const [leftTab, setLeftTab] = useState("description");
+  const [mobilePane, setMobilePane] = useState("code");
   const [openHintIdx, setOpenHintIdx] = useState(-1);
   const [runResult, setRunResult] = useState(null);
   const [execError, setExecError] = useState("");
@@ -150,10 +160,8 @@ const ProblemWorkspaceInner = ({
   const [lastAction, setLastAction] = useState("run");
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
-  // Draggable split divider state (default 39% left / 61% right)
-  const [leftWidthPct, setLeftWidthPct] = useState(39);
+  const [leftWidthPct, setLeftWidthPct] = useState(40);
   const [isDragging, setIsDragging] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const splitRef = useRef(null);
   const abortRef = useRef(null);
@@ -207,7 +215,7 @@ const ProblemWorkspaceInner = ({
     async (mode) => {
       if (!currentQuestion) return;
       if (!code.trim()) {
-        setExecError("Code editor cannot be empty. Write your solution before executing.");
+        setExecError("Write your solution before running or submitting.");
         addToast("Please enter code before running.", "warning");
         return;
       }
@@ -267,14 +275,26 @@ const ProblemWorkspaceInner = ({
 
         addToast(
           res.data.passed
-            ? `Accepted! All ${res.data.totalCount}/${res.data.totalCount} test cases passed.`
-            : `Submitted: ${res.data.passedCount}/${res.data.totalCount} test cases passed (${res.data.status}).`,
+            ? `Accepted — ${res.data.totalCount}/${res.data.totalCount} test cases passed.`
+            : `${res.data.status} — ${res.data.passedCount}/${res.data.totalCount} test cases passed.`,
           res.data.passed ? "success" : "warning"
         );
       }
     },
     [currentQuestion, code, selectedLang, user, recordSubmission, addToast]
   );
+
+  // Keyboard shortcuts: Ctrl/Cmd+Enter = Run, Ctrl/Cmd+Shift+Enter = Submit
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !isBusy) {
+        e.preventDefault();
+        handleRunOrSubmit(e.shiftKey ? "submit" : "run");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleRunOrSubmit, isBusy]);
 
   const handleSaveDraft = useCallback(async () => {
     if (!currentQuestion || !user) return;
@@ -284,9 +304,9 @@ const ProblemWorkspaceInner = ({
         language: selectedLang,
         code
       });
-      addToast("Code draft saved to your profile", "success");
+      addToast("Draft saved", "success");
     } catch {
-      addToast("Failed to save code draft", "error");
+      addToast("Failed to save draft", "error");
     }
   }, [currentQuestion, user, saveCodeDraft, selectedLang, code, addToast]);
 
@@ -297,7 +317,7 @@ const ProblemWorkspaceInner = ({
       language: selectedLang
     });
     setCode(resolveStarterCode(currentQuestion, selectedLang));
-    addToast("Saved draft removed and starter code restored", "info");
+    addToast("Draft removed", "info");
   }, [currentQuestion, user, removeCodeDraft, selectedLang, addToast]);
 
   const backHref = currentQuestion.topicId
@@ -308,7 +328,7 @@ const ProblemWorkspaceInner = ({
 
   return (
     <div className="ide-workspace">
-      {/* Unified Compact IDE Top Toolbar */}
+      {/* Compact IDE Toolbar */}
       <header className="ide-topbar">
         <div className="ide-topbar-left">
           <Link to={backHref} className="ide-back-link">
@@ -334,8 +354,6 @@ const ProblemWorkspaceInner = ({
             {currentQuestion.difficulty}
           </span>
 
-          <span className="badge badge-lang hide-sm">{selectedLang}</span>
-
           {isSolved && (
             <span className="badge badge-easy hide-sm">
               <CheckCircle2 size={11} /> Solved
@@ -352,35 +370,33 @@ const ProblemWorkspaceInner = ({
             type="button"
             className={`btn-icon-subtle ${isBookmarked ? "is-bookmarked" : ""}`}
             onClick={() => user?.id && toggleBookmark(user.id, currentQuestion.id)}
-            aria-label={isBookmarked ? "Remove bookmark" : "Bookmark question"}
-            title={isBookmarked ? "Bookmarked" : "Bookmark question"}
+            aria-label={isBookmarked ? "Remove bookmark" : "Bookmark problem"}
+            title={isBookmarked ? "Bookmarked" : "Bookmark problem"}
           >
-            {isBookmarked ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+            {isBookmarked ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
           </button>
 
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary cf-btn-xs"
             onClick={() => setConfirmResetOpen(true)}
             disabled={isBusy}
-            style={{ height: "30px", padding: "0 0.65rem", fontSize: "0.78rem" }}
             title="Reset code to starter template"
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={12} />
             <span className="hide-sm">Reset</span>
           </button>
 
           {isBusy ? (
             <button
               type="button"
-              className="btn-danger"
+              className="btn-danger cf-btn-xs"
               onClick={() => {
                 abortRef.current?.abort();
                 setIsRunning(false);
                 setIsSubmitting(false);
-                addToast("Execution cancelled", "info");
+                addToast("Cancelled", "info");
               }}
-              style={{ height: "30px", padding: "0 0.75rem", fontSize: "0.78rem" }}
             >
               <XCircle size={13} />
               <span>Cancel</span>
@@ -389,81 +405,128 @@ const ProblemWorkspaceInner = ({
             <>
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary cf-btn-xs"
                 onClick={() => handleRunOrSubmit("run")}
-                style={{ height: "30px", padding: "0 0.75rem", fontSize: "0.78rem" }}
+                aria-label="Run Code"
+                title="Run sample test cases (Ctrl+Enter)"
               >
-                <Play size={13} />
-                <span>Run Code</span>
+                <Play size={12} />
+                <span>Run</span>
               </button>
 
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary cf-btn-xs"
                 onClick={() => handleRunOrSubmit("submit")}
-                style={{ height: "30px", padding: "0 0.85rem", fontSize: "0.78rem" }}
+                aria-label="Submit Code"
+                title="Submit solution (Ctrl+Shift+Enter)"
               >
-                <Send size={13} />
-                <span>Submit Code</span>
+                <Send size={12} />
+                <span>Submit</span>
               </button>
             </>
           )}
 
           {user && (
-            <div className="cf-profile-wrap">
-              <button
-                type="button"
-                className="cf-profile-trigger"
-                onClick={() => setMenuOpen((p) => !p)}
-                aria-expanded={menuOpen}
-                aria-label="Account menu"
-                style={{ height: "30px" }}
-              >
-                <span className="cf-profile-avatar">{userInitial}</span>
-                <ChevronDown size={13} color="#71717a" />
-              </button>
-              {menuOpen && (
-                <div className="cf-profile-menu" onMouseLeave={() => setMenuOpen(false)}>
+            <DropdownMenu
+              trigger={({ open, toggle }) => (
+                <button
+                  type="button"
+                  className="cf-profile-trigger"
+                  onClick={toggle}
+                  aria-expanded={open}
+                  aria-haspopup="menu"
+                  aria-label="Account menu"
+                  style={{ height: "28px" }}
+                >
+                  <span className="cf-profile-avatar">{userInitial}</span>
+                  <ChevronDown size={12} color="#71717a" aria-hidden="true" />
+                </button>
+              )}
+            >
+              {({ close }) => (
+                <>
                   <div className="cf-profile-menu-head">
-                    <div style={{ fontWeight: 600, fontSize: "0.82rem", color: "#fafafa" }}>{user.name}</div>
-                    <div style={{ fontSize: "0.72rem", color: "#71717a" }}>{user.email}</div>
+                    <div className="cf-menu-user-name">{user.name}</div>
+                    <div className="cf-menu-user-email">{user.email}</div>
                   </div>
                   <Link
                     to="/dashboard"
+                    role="menuitem"
                     className="cf-profile-menu-item"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={close}
                   >
-                    <LayoutDashboard size={14} /> Dashboard
+                    <LayoutDashboard size={14} aria-hidden="true" />
+                    <span>Dashboard</span>
                   </Link>
                   <Link
                     to="/profile"
+                    role="menuitem"
                     className="cf-profile-menu-item"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={close}
                   >
-                    <User size={14} /> Profile &amp; Settings
+                    <User size={14} aria-hidden="true" />
+                    <span>Profile</span>
                   </Link>
+                  <div className="cf-menu-divider" />
                   <button
                     type="button"
+                    role="menuitem"
                     className="cf-profile-menu-item is-danger"
                     onClick={async () => {
-                      setMenuOpen(false);
+                      close();
                       await logout();
                       navigate("/login", { replace: true });
                     }}
                   >
-                    <LogOut size={14} /> Sign Out
+                    <LogOut size={14} aria-hidden="true" />
+                    <span>Sign Out</span>
                   </button>
-                </div>
+                </>
               )}
-            </div>
+            </DropdownMenu>
           )}
         </div>
       </header>
 
+      {/* Mobile / Tablet View Switcher */}
+      <div className="ide-mobile-switcher" role="tablist" aria-label="Workspace view">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "description"}
+          className={`ide-mobile-switch-btn ${mobilePane === "description" ? "is-active" : ""}`}
+          onClick={() => setMobilePane("description")}
+        >
+          Description
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "code"}
+          className={`ide-mobile-switch-btn ${mobilePane === "code" ? "is-active" : ""}`}
+          onClick={() => setMobilePane("code")}
+        >
+          Code
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "results"}
+          className={`ide-mobile-switch-btn ${mobilePane === "results" ? "is-active" : ""}`}
+          onClick={() => setMobilePane("results")}
+        >
+          Results {runResult ? `(${runResult.passedCount}/${runResult.totalCount})` : ""}
+        </button>
+      </div>
+
       {/* Main Split IDE Workspace */}
-      <div ref={splitRef} className="ide-split-container">
-        {/* Left Problem Panel (~39% default width) */}
-        <section className="ide-left-pane" style={{ width: `${leftWidthPct}%` }}>
+      <div ref={splitRef} className="ide-split-container" data-mobile-pane={mobilePane}>
+        {/* Left Problem Panel */}
+        <section
+          className={`ide-left-pane ${mobilePane === "description" ? "is-mobile-active" : ""}`}
+          style={{ width: `${leftWidthPct}%` }}
+        >
           <div className="ide-pane-tabs">
             <div className="ide-tabs-list" role="tablist" aria-label="Problem sections">
               <button
@@ -473,7 +536,7 @@ const ProblemWorkspaceInner = ({
                 className={`ide-tab-btn ${leftTab === "description" ? "active" : ""}`}
                 onClick={() => setLeftTab("description")}
               >
-                <Info size={13} /> Description
+                <FileText size={13} /> Description
               </button>
               <button
                 type="button"
@@ -500,16 +563,13 @@ const ProblemWorkspaceInner = ({
             {leftTab === "description" && (
               <>
                 <div className="detail-block">
-                  <h2 style={{ fontSize: "1.18rem", fontWeight: 600, color: "#fafafa", letterSpacing: "-0.02em" }}>
-                    {currentQuestion.title}
-                  </h2>
+                  <h2 className="ide-problem-h2">{currentQuestion.title}</h2>
                   {currentQuestion.functionSignature && (
                     <code className="signature-pill">{currentQuestion.functionSignature}</code>
                   )}
                 </div>
 
                 <div className="detail-block">
-                  <div className="detail-label">Problem Statement</div>
                   <p className="detail-text">
                     <FormattedInlineText text={currentQuestion.description} />
                   </p>
@@ -542,23 +602,21 @@ const ProblemWorkspaceInner = ({
 
                 {(currentQuestion.publicTestCases || []).map((tc, i) => (
                   <div key={tc.id || i} className="sample-example-box">
-                    <div className="detail-label" style={{ marginBottom: "0.5rem" }}>
+                    <div className="detail-label" style={{ marginBottom: "0.45rem" }}>
                       Example {i + 1}
                     </div>
-                    <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-                      <span>Input</span>
-                      <pre className="code-box" style={{ marginTop: "0.25rem" }}>
-                        {tc.displayInput || tc.stdin || "None"}
-                      </pre>
-                    </div>
-                    <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.5rem" }}>
-                      <span>Output</span>
-                      <pre className="code-box" style={{ marginTop: "0.25rem" }}>
-                        {tc.expectedOutput}
-                      </pre>
+                    <div className="sample-io-pair">
+                      <div>
+                        <span>Input</span>
+                        <pre className="code-box">{tc.displayInput || tc.stdin || "None"}</pre>
+                      </div>
+                      <div>
+                        <span>Output</span>
+                        <pre className="code-box">{tc.expectedOutput}</pre>
+                      </div>
                     </div>
                     {tc.explanation && (
-                      <div style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginTop: "0.45rem" }}>
+                      <div className="sample-explanation">
                         <FormattedInlineText text={tc.explanation} />
                       </div>
                     )}
@@ -568,7 +626,7 @@ const ProblemWorkspaceInner = ({
             )}
 
             {leftTab === "hints" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                 {(currentQuestion.hints || []).length > 0 ? (
                   currentQuestion.hints.map((hint, idx) => (
                     <div key={idx} className="hint-accordion">
@@ -588,13 +646,13 @@ const ProblemWorkspaceInner = ({
                     </div>
                   ))
                 ) : (
-                  <p style={{ color: "var(--text-dim)" }}>No hints configured for this challenge.</p>
+                  <p style={{ color: "var(--text-dim)" }}>No hints available for this problem.</p>
                 )}
               </div>
             )}
 
             {leftTab === "submissions" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
                 {questionSubmissions.length > 0 ? (
                   questionSubmissions.map((sub) => (
                     <div key={sub.id} className="submission-mini-row">
@@ -608,27 +666,26 @@ const ProblemWorkspaceInner = ({
                           </span>
                         </div>
                         <div style={{ fontSize: "0.74rem", color: "var(--text-dim)", marginTop: "0.2rem" }}>
-                          {sub.language} &bull; {new Date(sub.createdAt).toLocaleString()}
+                          {sub.language} &middot; {new Date(sub.createdAt).toLocaleString()}
                         </div>
                       </div>
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="btn-secondary cf-btn-xs"
                         onClick={() => {
                           if (sub.submittedCode) {
                             setCode(sub.submittedCode);
-                            addToast("Loaded submission code into editor", "info");
+                            addToast("Loaded submission into editor", "info");
                           }
                         }}
-                        style={{ padding: "0.28rem 0.6rem", fontSize: "0.75rem" }}
                       >
-                        Load Code
+                        Load
                       </button>
                     </div>
                   ))
                 ) : (
                   <p style={{ color: "var(--text-dim)", textAlign: "center", padding: "1.5rem 0" }}>
-                    No submissions yet for this problem. Click Submit Code to test against hidden cases.
+                    No submissions yet for this problem.
                   </p>
                 )}
               </div>
@@ -650,8 +707,17 @@ const ProblemWorkspaceInner = ({
           }}
         />
 
-        {/* Right Panel: Editor + Collapsible Test Results Console (~61% default width) */}
-        <section className="ide-right-pane" style={{ flex: 1 }}>
+        {/* Right Panel: Dominant Code Editor + Console */}
+        <section
+          className={`ide-right-pane ${
+            mobilePane === "code"
+              ? "is-mobile-code"
+              : mobilePane === "results"
+              ? "is-mobile-results"
+              : ""
+          }`}
+          style={{ flex: 1 }}
+        >
           <div className="ide-editor-section">
             <CodeEditorPanel
               question={currentQuestion}
@@ -674,7 +740,7 @@ const ProblemWorkspaceInner = ({
                 abortRef.current?.abort();
                 setIsRunning(false);
                 setIsSubmitting(false);
-                addToast("Execution cancelled", "info");
+                addToast("Cancelled", "info");
               }}
             />
           </div>
@@ -685,14 +751,15 @@ const ProblemWorkspaceInner = ({
             isRunning={isRunning}
             isSubmitting={isSubmitting}
             onRetry={() => handleRunOrSubmit(lastAction)}
+            forceExpanded={mobilePane === "results"}
           />
         </section>
       </div>
 
       <ConfirmModal
         isOpen={confirmResetOpen}
-        title="Reset Code to Starter Template?"
-        message="This will replace your current editor buffer with the original starter function template."
+        title="Reset code to starter template?"
+        message="This will replace your current code with the original starter template."
         confirmLabel="Reset Code"
         variant="danger"
         onConfirm={() => {
@@ -700,7 +767,7 @@ const ProblemWorkspaceInner = ({
           setRunResult(null);
           setExecError("");
           setConfirmResetOpen(false);
-          addToast("Editor reset to starter template", "info");
+          addToast("Code reset", "info");
         }}
         onCancel={() => setConfirmResetOpen(false)}
       />

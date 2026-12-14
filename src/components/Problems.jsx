@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Search,
   CheckCircle2,
   Circle,
   ChevronRight,
@@ -9,7 +8,9 @@ import {
   Bookmark,
   BookmarkCheck,
   ArrowUpDown,
-  Minus
+  Minus,
+  ExternalLink,
+  Copy
 } from "lucide-react";
 import { initialQuestions } from "../data/publicQuestions";
 import { LANGUAGES } from "../data/curriculum";
@@ -18,15 +19,18 @@ import { useAppStore } from "../store/useAppStore";
 import { useDebounce } from "../hooks/useDebounce";
 import { EmptyState } from "./ui/EmptyState";
 import { AnimatedTabs } from "./ui/AnimatedTabs";
+import { SearchInput } from "./ui/SearchInput";
+import { ContextMenu } from "./ui/ContextMenu";
 
 const DIFFICULTY_ORDER = { Easy: 1, Medium: 2, Hard: 3 };
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 14;
 
 export const Problems = ({ questions = [] }) => {
   const navigate = useNavigate();
   const { user, userProgress } = useAuth();
   const bookmarks = useAppStore((s) => s.bookmarks);
   const toggleBookmark = useAppStore((s) => s.toggleBookmark);
+  const addToast = useAppStore((s) => s.addToast);
 
   const safeQuestions =
     Array.isArray(questions) && questions.length > 0 ? questions : initialQuestions;
@@ -38,6 +42,7 @@ export const Problems = ({ questions = [] }) => {
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortBy, setSortBy] = useState("default");
   const [page, setPage] = useState(1);
+  const [ctxMenu, setCtxMenu] = useState({ open: false, x: 0, y: 0, question: null });
 
   const solvedIds = useMemo(
     () => new Set(userProgress?.solvedQuestions || []),
@@ -73,6 +78,7 @@ export const Problems = ({ questions = [] }) => {
       const matchesStatus =
         statusFilter === "All" ||
         (statusFilter === "Solved" && solvedIds.has(q.id)) ||
+        (statusFilter === "Attempted" && attemptedIds.has(q.id) && !solvedIds.has(q.id)) ||
         (statusFilter === "Unsolved" && !solvedIds.has(q.id));
 
       return matchesSearch && matchesLang && matchesDifficulty && matchesStatus;
@@ -92,7 +98,16 @@ export const Problems = ({ questions = [] }) => {
       return [...list].sort((a, b) => a.title.localeCompare(b.title));
     }
     return list;
-  }, [safeQuestions, debouncedSearch, languageFilter, difficultyFilter, statusFilter, sortBy, solvedIds]);
+  }, [
+    safeQuestions,
+    debouncedSearch,
+    languageFilter,
+    difficultyFilter,
+    statusFilter,
+    sortBy,
+    solvedIds,
+    attemptedIds
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -101,37 +116,60 @@ export const Problems = ({ questions = [] }) => {
     return filteredQuestions.slice(start, start + PAGE_SIZE);
   }, [filteredQuestions, safePage]);
 
+  const contextItems = ctxMenu.question
+    ? [
+        {
+          id: "open",
+          label: "Open in Editor",
+          icon: ExternalLink,
+          onClick: () => navigate(`/problem/${ctxMenu.question.id}`)
+        },
+        {
+          id: "bookmark",
+          label: bookmarkedIds.has(ctxMenu.question.id)
+            ? "Remove Bookmark"
+            : "Add Bookmark",
+          icon: Bookmark,
+          onClick: () => user?.id && toggleBookmark(user.id, ctxMenu.question.id)
+        },
+        {
+          id: "copy",
+          label: "Copy Problem Link",
+          icon: Copy,
+          onClick: () => {
+            const url = `${window.location.origin}/problem/${ctxMenu.question.id}`;
+            navigator.clipboard?.writeText(url).catch(() => {});
+            addToast("Problem link copied", "info");
+          }
+        }
+      ]
+    : [];
+
   return (
     <div className="problems-page-container">
       <div className="problems-header">
         <div>
-          <h1 className="problems-title">Problem Archive</h1>
+          <h1 className="problems-title">Problems</h1>
           <p className="problems-subtitle">
-            Search, filter, sort, and bookmark verified function-based and multi-language coding problems.
+            Browse coding challenges by language, topic, or difficulty.
           </p>
         </div>
 
         <div className="problems-filter-bar">
-          <div className="search-box">
-            <Search size={15} color="var(--text-dim)" />
-            <input
-              type="text"
-              aria-label="Search challenges"
-              placeholder="Search challenges by title, topic, or description..."
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setPage(1);
-              }}
-              className="search-input"
-            />
-          </div>
+          <SearchInput
+            ariaLabel="Search problems"
+            placeholder="Search by title or topic..."
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setPage(1);
+            }}
+          />
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+          <div className="cf-filter-controls">
             <select
               aria-label="Filter by language"
-              className="form-select"
-              style={{ padding: "0.35rem 0.65rem", fontSize: "0.8rem" }}
+              className="form-select cf-filter-select"
               value={languageFilter}
               onChange={(e) => {
                 setLanguageFilter(e.target.value);
@@ -162,27 +200,26 @@ export const Problems = ({ questions = [] }) => {
               }}
             />
 
-            <AnimatedTabs
-              small
-              label="Completion filter"
-              items={[
-                { id: "All", label: "All" },
-                { id: "Solved", label: "Solved" },
-                { id: "Unsolved", label: "Unsolved" }
-              ]}
+            <select
+              aria-label="Filter by status"
+              className="form-select cf-filter-select"
               value={statusFilter}
-              onChange={(st) => {
-                setStatusFilter(st);
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
                 setPage(1);
               }}
-            />
+            >
+              <option value="All">All Status</option>
+              <option value="Solved">Solved</option>
+              <option value="Attempted">Attempted</option>
+              <option value="Unsolved">Unsolved</option>
+            </select>
 
             <div style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-              <ArrowUpDown size={13} color="var(--text-dim)" />
+              <ArrowUpDown size={13} color="var(--text-dim)" aria-hidden="true" />
               <select
-                aria-label="Sort questions"
-                className="form-select"
-                style={{ padding: "0.35rem 0.65rem", fontSize: "0.8rem" }}
+                aria-label="Sort problems"
+                className="form-select cf-filter-select"
                 value={sortBy}
                 onChange={(e) => {
                   setSortBy(e.target.value);
@@ -205,29 +242,29 @@ export const Problems = ({ questions = [] }) => {
         </div>
         <div style={{ display: "flex", gap: "1rem", fontSize: "0.8rem", color: "var(--text-muted)" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-            <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "var(--green)" }} />
+            <CheckCircle2 size={12} color="#22c55e" aria-hidden="true" />
             Solved: {solvedIds.size}
           </span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-            <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "var(--orange-500)" }} />
+            <Minus size={12} color="#f97316" aria-hidden="true" />
             Attempted: {attemptedIds.size}
           </span>
         </div>
       </div>
 
-      {/* Professional Question Table */}
+      {/* Clean Scannable Problems Table */}
       {paginatedQuestions.length > 0 ? (
-        <div className="dashboard-panel" style={{ overflow: "hidden" }}>
+        <div className="cf-panel" style={{ overflow: "hidden" }}>
           <div className="cf-table-scroll">
             <table className="cf-table">
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: "56px" }}>Status</th>
-                  <th scope="col">Question</th>
-                  <th scope="col" style={{ width: "110px" }}>Difficulty</th>
-                  <th scope="col">Topic</th>
-                  <th scope="col" style={{ width: "80px", textAlign: "right" }}>Marks</th>
-                  <th scope="col" style={{ width: "72px", textAlign: "right" }}>Bookmark</th>
+                  <th scope="col" style={{ width: "54px" }}>Status</th>
+                  <th scope="col">Problem</th>
+                  <th scope="col" style={{ width: "92px" }}>Difficulty</th>
+                  <th scope="col" className="hide-sm-col">Topic</th>
+                  <th scope="col" className="hide-sm-col" style={{ width: "76px", textAlign: "right" }}>Marks</th>
+                  <th scope="col" style={{ width: "64px", textAlign: "right" }}>Bookmark</th>
                 </tr>
               </thead>
               <tbody>
@@ -243,6 +280,10 @@ export const Problems = ({ questions = [] }) => {
                       tabIndex={0}
                       className="is-clickable"
                       onClick={() => navigate(`/problem/${q.id}`)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setCtxMenu({ open: true, x: e.clientX, y: e.clientY, question: q });
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
@@ -261,12 +302,15 @@ export const Problems = ({ questions = [] }) => {
                       </td>
 
                       <td>
-                        <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
+                        <div className="cf-problem-cell-title">
                           <span className="problem-index">{num}.</span>
-                          <span style={{ fontWeight: 600, color: "var(--text-main)" }}>{q.title}</span>
-                        </div>
-                        <div style={{ fontSize: "0.74rem", color: "var(--text-dim)", fontFamily: "var(--font-mono)", marginTop: "2px" }}>
-                          {q.language} &bull; {q.functionSignature || "main()"}
+                          <div>
+                            <span className="cf-table-primary">{q.title}</span>
+                            {q.language && q.language !== "Java" && (
+                              <span className="cf-problem-lang-tag" style={{ marginLeft: "0.45rem" }}>{q.language}</span>
+                            )}
+                            <div className="show-sm-only cf-table-sub">{q.topicName || q.language}</div>
+                          </div>
                         </div>
                       </td>
 
@@ -284,13 +328,11 @@ export const Problems = ({ questions = [] }) => {
                         </span>
                       </td>
 
-                      <td style={{ color: "var(--text-muted)", fontSize: "0.82rem" }}>
+                      <td className="cf-table-muted hide-sm-col">
                         {q.topicName || q.language}
                       </td>
 
-                      <td style={{ textAlign: "right", fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--text-muted)" }}>
-                        {q.marks || 5}
-                      </td>
+                      <td className="cf-table-num hide-sm-col">{q.marks || 5}</td>
 
                       <td style={{ textAlign: "right" }}>
                         <button
@@ -300,10 +342,14 @@ export const Problems = ({ questions = [] }) => {
                             e.stopPropagation();
                             if (user?.id) toggleBookmark(user.id, q.id);
                           }}
-                          aria-label={isBookmarked ? "Remove bookmark" : "Bookmark question"}
-                          title={isBookmarked ? "Remove bookmark" : "Bookmark question"}
+                          aria-label={isBookmarked ? "Remove bookmark" : "Bookmark problem"}
+                          title={isBookmarked ? "Remove bookmark" : "Bookmark problem"}
                         >
-                          {isBookmarked ? <BookmarkCheck size={15} color="#f97316" /> : <Bookmark size={15} />}
+                          {isBookmarked ? (
+                            <BookmarkCheck size={15} color="#f97316" />
+                          ) : (
+                            <Bookmark size={15} />
+                          )}
                         </button>
                       </td>
                     </tr>
@@ -315,8 +361,8 @@ export const Problems = ({ questions = [] }) => {
         </div>
       ) : (
         <EmptyState
-          title="No matching challenges found"
-          description="Try adjusting your search query, language filter, or difficulty filter."
+          title="No matching problems found"
+          description="Try adjusting your search query, language, or difficulty filter."
           actionLabel="Reset Filters"
           onAction={() => {
             setSearchTerm("");
@@ -332,7 +378,7 @@ export const Problems = ({ questions = [] }) => {
         <div className="pagination-bar">
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary cf-btn-sm"
             disabled={safePage === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
@@ -343,7 +389,7 @@ export const Problems = ({ questions = [] }) => {
           </span>
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary cf-btn-sm"
             disabled={safePage === totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
@@ -351,6 +397,14 @@ export const Problems = ({ questions = [] }) => {
           </button>
         </div>
       )}
+
+      <ContextMenu
+        isOpen={ctxMenu.open}
+        x={ctxMenu.x}
+        y={ctxMenu.y}
+        items={contextItems}
+        onClose={() => setCtxMenu((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 };

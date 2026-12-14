@@ -21,6 +21,9 @@ coverage
 .env.production.local
 *.local
 
+# Presentation exports (local)
+presentation-screenshots/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

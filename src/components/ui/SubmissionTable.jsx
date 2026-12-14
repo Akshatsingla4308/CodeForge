@@ -1,9 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle2, XCircle, Eye, Code2 } from "lucide-react";
+import { CheckCircle2, XCircle, Code2 } from "lucide-react";
 
-// Clean activity table adapted from Corbel by Code and Chill
-// https://codeandchill.store/templates/corbel
 export const SubmissionTable = ({
   rows = [],
   onInspectCode = null,
@@ -29,12 +27,8 @@ export const SubmissionTable = ({
           {rows.map((sub) => (
             <tr key={sub.id}>
               <td>
-                <div style={{ fontWeight: 700, color: "#fff" }}>
-                  {sub.questionTitle || sub.questionId}
-                </div>
-                {sub.topicName && (
-                  <div style={{ fontSize: "0.72rem", color: "var(--text-dim)" }}>{sub.topicName}</div>
-                )}
+                <div className="cf-table-primary">{sub.questionTitle || sub.questionId}</div>
+                {sub.topicName && <div className="cf-table-sub">{sub.topicName}</div>}
               </td>
               <td>
                 <span className="badge badge-lang">{sub.language}</span>
@@ -45,15 +39,15 @@ export const SubmissionTable = ({
                   {sub.status}
                 </span>
               </td>
-              <td style={{ textAlign: "right", fontWeight: 700, color: "#fff", whiteSpace: "nowrap" }}>
+              <td className="cf-table-num">
                 {sub.passedCount ?? 0}/{sub.totalCount ?? 0}
               </td>
               {!compact && (
-                <td style={{ textAlign: "right", color: "var(--text-muted)", whiteSpace: "nowrap" }}>
-                  {sub.executionTimeMs > 0 ? `${sub.executionTimeMs}ms` : "—"}
+                <td className="cf-table-muted" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  {sub.executionTimeMs > 0 ? `${sub.executionTimeMs} ms` : "—"}
                 </td>
               )}
-              <td style={{ color: "var(--text-muted)", whiteSpace: "nowrap", fontSize: "0.78rem" }}>
+              <td className="cf-table-muted" style={{ whiteSpace: "nowrap", fontSize: "0.78rem" }}>
                 {compact
                   ? new Date(sub.createdAt).toLocaleDateString()
                   : new Date(sub.createdAt).toLocaleString()}
@@ -63,17 +57,15 @@ export const SubmissionTable = ({
                   <div style={{ display: "inline-flex", gap: "0.4rem" }}>
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="btn-secondary cf-btn-sm"
                       onClick={() => onInspectCode(sub)}
-                      style={{ padding: "0.35rem 0.65rem", fontSize: "0.76rem" }}
                     >
-                      <Eye size={13} /> View Code
+                      View Code
                     </button>
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="btn-ghost cf-btn-sm"
                       onClick={() => navigate(`/problem/${sub.questionId}`)}
-                      style={{ padding: "0.35rem 0.65rem", fontSize: "0.76rem" }}
                     >
                       <Code2 size={13} /> Open
                     </button>

@@ -43,11 +43,12 @@ export const ActivityHeatmap = ({
       <div className="cf-card-head">
         <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
           <h2 className="cf-card-title">
-            <Flame size={17} color="#f97316" aria-hidden="true" />
-            Coding Streak Heatmap
+            <Flame size={15} color="#f97316" aria-hidden="true" />
+            Coding Activity
           </h2>
           <span style={{ fontSize: "0.76rem", color: "var(--text-dim)" }}>
-            {activeDaysCount} active day{activeDaysCount === 1 ? "" : "s"} &bull; {totalActions} run/test events (12 wks)
+            {activeDaysCount} active day{activeDaysCount === 1 ? "" : "s"} &middot; {totalActions}{" "}
+            {totalActions === 1 ? "activity" : "activities"} (12 wks)
           </span>
         </div>
 

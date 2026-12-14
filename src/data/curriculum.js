@@ -11,9 +11,9 @@ export const LANGUAGES = [
     versionLabel: "OpenJDK 17.0.6",
     fileExtension: "Main.java",
     monacoLang: "java",
-    priority: "Primary (Chitkara Exam Track)",
+    priority: "Primary Track",
     description:
-      "Core Java, OOP principles, Java Collections Framework, recursion, and function-based DSA patterns aligned with Chitkara coding evaluations.",
+      "Core Java, OOP principles, Java Collections Framework, recursion, and data structures.",
     isActive: true,
     sortOrder: 1
   },
@@ -25,7 +25,7 @@ export const LANGUAGES = [
     versionLabel: "Python 3.11.2",
     fileExtension: "main.py",
     monacoLang: "python",
-    priority: "Multi-Language Track",
+    priority: "Language Track",
     description:
       "Expressive scripting, lists, dictionaries, sets, and algorithmic problem solving using Python 3.",
     isActive: true,
@@ -39,7 +39,7 @@ export const LANGUAGES = [
     versionLabel: "GCC 14.1.0 (C++17)",
     fileExtension: "main.cpp",
     monacoLang: "cpp",
-    priority: "Multi-Language Track",
+    priority: "Language Track",
     description:
       "High-performance algorithms with STL vectors, maps, sets, and competitive programming fundamentals.",
     isActive: true,
@@ -53,7 +53,7 @@ export const LANGUAGES = [
     versionLabel: "GCC 14.1.0",
     fileExtension: "main.c",
     monacoLang: "c",
-    priority: "Multi-Language Track",
+    priority: "Language Track",
     description:
       "Structured programming, memory fundamentals, loops, arrays, and pointer-based string manipulation.",
     isActive: true,
@@ -67,7 +67,7 @@ export const LANGUAGES = [
     versionLabel: "Node.js 22.08",
     fileExtension: "main.js",
     monacoLang: "javascript",
-    priority: "Web & Logic Track",
+    priority: "Language Track",
     description:
       "Modern ES6+ array methods, maps, sets, closures, and algorithmic logic running on Node.js.",
     isActive: true,

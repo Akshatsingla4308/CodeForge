@@ -7,8 +7,7 @@ import {
   Play,
   Save,
   ArrowLeft,
-  ClipboardCheck,
-  AlertTriangle
+  ClipboardCheck
 } from "lucide-react";
 import { getPracticeTestById } from "../data/practiceTests";
 import { getPublicQuestionById } from "../data/publicQuestions";
@@ -40,7 +39,7 @@ export const PracticeTestRunner = ({ questions = [] }) => {
     return (
       <div className="problems-page-container">
         <p style={{ color: "var(--text-muted)" }}>Practice test not found.</p>
-        <Link to="/tests" className="btn-secondary" style={{ width: "fit-content", textDecoration: "none" }}>
+        <Link to="/tests" className="btn-secondary" style={{ width: "fit-content" }}>
           Back to Practice Tests
         </Link>
       </div>
@@ -116,7 +115,7 @@ const PracticeTestRunnerInner = ({
       setIsSubmittingExam(false);
 
       if (!res.ok) {
-        addToast(res.message || "Failed to grade examination. Please retry.", "error");
+        addToast(res.message || "Failed to score test. Please try again.", "error");
         autoSubmittedRef.current = false;
         return;
       }
@@ -124,16 +123,25 @@ const PracticeTestRunnerInner = ({
       const savedAttempt = await recordTestAttempt(user?.id, res.data);
       addToast(
         isAuto
-          ? "Time expired — examination automatically submitted and scored."
-          : `Examination submitted! Score: ${savedAttempt.earnedMarks}/${savedAttempt.totalMarks}`,
+          ? "Time is up — your test was submitted automatically."
+          : `Test submitted: ${savedAttempt.earnedMarks}/${savedAttempt.totalMarks} marks`,
         "success"
       );
       navigate(`/results/${savedAttempt.id}`, { state: { attempt: savedAttempt } });
     },
-    [test, isSubmittingExam, configuredMinutes, remainingSeconds, answers, recordTestAttempt, user?.id, addToast, navigate]
+    [
+      test,
+      isSubmittingExam,
+      configuredMinutes,
+      remainingSeconds,
+      answers,
+      recordTestAttempt,
+      user?.id,
+      addToast,
+      navigate
+    ]
   );
 
-  // Countdown timer with automatic submission on 00:00
   useEffect(() => {
     if (!hasStarted || isSubmittingExam) return undefined;
     const interval = setInterval(() => {
@@ -181,14 +189,14 @@ const PracticeTestRunnerInner = ({
         saved: true
       }
     }));
-    addToast(`Question ${currentIdx + 1} answer saved`, "success", 2000);
+    addToast(`Question ${currentIdx + 1} saved`, "success", 2000);
   };
 
   const handleRunCodingSample = async () => {
     if (!currentCodingQuestion) return;
     const code = currentAnswer.code || "";
     if (!code.trim()) {
-      setExecError("Write your Java method/class logic before running.");
+      setExecError("Write your solution before running.");
       return;
     }
 
@@ -215,38 +223,34 @@ const PracticeTestRunnerInner = ({
     setRunResultByQ((prev) => ({ ...prev, [currentItem.id]: res.data }));
   };
 
-  // Pre-Test Instruction Screen
+  // Pre-Test Overview Screen
   if (!hasStarted) {
     const mcqCount = test.questions.filter((q) => q.questionType === "mcq").length;
     const codingCount = test.questions.filter((q) => q.questionType === "coding").length;
 
     return (
-      <div className="problems-page-container" style={{ maxWidth: "860px" }}>
-        <Link to="/tests" className="btn-secondary" style={{ width: "fit-content", textDecoration: "none" }}>
-          <ArrowLeft size={15} /> Back to Practice Tests
+      <div className="problems-page-container" style={{ maxWidth: "780px" }}>
+        <Link to="/tests" className="btn-secondary cf-btn-sm" style={{ width: "fit-content" }}>
+          <ArrowLeft size={14} /> Practice Tests
         </Link>
 
-        <div className="admin-card" style={{ marginBottom: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-            <span className="badge badge-lang">{test.modeLabel}</span>
-            <span className="badge badge-easy">{test.totalMarks} Total Marks</span>
+        <div className="cf-panel cf-test-intro-card">
+          <div className="cf-test-card-top">
+            <span className="cf-test-mode-label">{test.modeLabel}</span>
+            <span className="badge badge-lang">{test.totalMarks} Total Marks</span>
           </div>
 
-          <h1 style={{ fontSize: "1.55rem", fontWeight: 700, letterSpacing: "-0.025em", color: "var(--text-main)", marginTop: "0.9rem" }}>
-            {test.title}
-          </h1>
-          <p style={{ color: "var(--text-muted)", marginTop: "0.4rem", lineHeight: 1.55 }}>
-            {test.description}
-          </p>
+          <h1 className="cf-test-intro-title">{test.title}</h1>
+          <p className="cf-test-intro-desc">{test.description}</p>
 
           <div className="exam-summary-grid">
             <div className="profile-stat-box">
               <span className="profile-stat-num">{mcqCount}</span>
-              <span className="profile-stat-lbl">MCQs (1 Mark each)</span>
+              <span className="profile-stat-lbl">Multiple Choice</span>
             </div>
             <div className="profile-stat-box">
               <span className="profile-stat-num">{codingCount}</span>
-              <span className="profile-stat-lbl">Coding Questions</span>
+              <span className="profile-stat-lbl">Coding Problems</span>
             </div>
             <div className="profile-stat-box">
               <span className="profile-stat-num">{test.totalMarks}</span>
@@ -254,10 +258,8 @@ const PracticeTestRunnerInner = ({
             </div>
           </div>
 
-          <div style={{ marginTop: "1.5rem" }}>
-            <h2 style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--text-main)", marginBottom: "0.55rem" }}>
-              Examination Instructions
-            </h2>
+          <div style={{ marginTop: "1.35rem" }}>
+            <h2 className="cf-test-inst-heading">Instructions</h2>
             <ul className="instructions-list">
               {test.instructions.map((inst, idx) => (
                 <li key={idx}>{inst}</li>
@@ -265,14 +267,14 @@ const PracticeTestRunnerInner = ({
             </ul>
           </div>
 
-          <div style={{ marginTop: "1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem", paddingTop: "1.25rem", borderTop: "1px solid var(--border)" }}>
+          <div className="cf-test-intro-footer">
             <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
               <label htmlFor="timer-config" className="form-label" style={{ marginBottom: 0 }}>
-                Timer Duration:
+                Duration
               </label>
               <select
                 id="timer-config"
-                className="form-select"
+                className="form-select cf-filter-select"
                 value={configuredMinutes}
                 onChange={(e) => {
                   const mins = Number(e.target.value);
@@ -280,25 +282,24 @@ const PracticeTestRunnerInner = ({
                   setRemainingSeconds(mins * 60);
                 }}
               >
-                <option value={15}>15 Minutes (Sprint)</option>
-                <option value={25}>25 Minutes</option>
-                <option value={35}>35 Minutes</option>
-                <option value={45}>45 Minutes (Standard CE)</option>
-                <option value={60}>60 Minutes (Extended)</option>
+                <option value={15}>15 minutes</option>
+                <option value={25}>25 minutes</option>
+                <option value={35}>35 minutes</option>
+                <option value={45}>45 minutes</option>
+                <option value={60}>60 minutes</option>
               </select>
             </div>
 
             <button
               type="button"
-              className="btn-primary"
+              className="btn-primary cf-btn-lg"
               onClick={() => {
                 setRemainingSeconds(configuredMinutes * 60);
                 setHasStarted(true);
               }}
-              style={{ padding: "0.75rem 1.75rem", fontSize: "1rem" }}
             >
-              <Play size={16} fill="#fff" />
-              Start Practice Test
+              <Play size={15} />
+              <span>Start Practice Test</span>
             </button>
           </div>
         </div>
@@ -306,56 +307,49 @@ const PracticeTestRunnerInner = ({
     );
   }
 
-  // Active Exam Interface
+  // Focused Active Test Workspace
   return (
     <div className="workspace-layout">
-      {/* Top Exam Control Bar */}
-      <div className="exam-topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flexWrap: "wrap" }}>
-          <Link
-            to="/tests"
-            className="btn-secondary"
-            style={{ textDecoration: "none", padding: "0.35rem 0.65rem", fontSize: "0.8rem" }}
-          >
-            <ArrowLeft size={14} /> Exit Exam
+      <header className="exam-topbar">
+        <div className="cf-exam-topbar-left">
+          <Link to="/tests" className="ide-back-link">
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Exit</span>
           </Link>
-          <div>
-            <div style={{ fontSize: "0.72rem", color: "var(--orange-400)", fontWeight: 600 }}>
-              {test.modeLabel} &bull; Independent Practice
-            </div>
-            <h1 style={{ fontSize: "1rem", fontWeight: 600, color: "var(--text-main)", letterSpacing: "-0.015em" }}>{test.title}</h1>
-          </div>
+          <span className="ide-divider-v" aria-hidden="true" />
+          <h1 className="cf-exam-title">{test.title}</h1>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flexWrap: "wrap" }}>
-          <div className="badge badge-soon">
-            <ClipboardCheck size={13} />
-            Answered: {answeredCount}/{test.questions.length}
-          </div>
+        <div className="cf-exam-topbar-right">
+          <span className="cf-exam-progress-pill">
+            <ClipboardCheck size={13} aria-hidden="true" />
+            <span>
+              Answered: {answeredCount}/{test.questions.length}
+            </span>
+          </span>
 
           <div
             className={`exam-timer-pill ${isLowTime ? "timer-warning" : ""}`}
             aria-label="Remaining time"
           >
-            <Clock size={15} />
+            <Clock size={14} aria-hidden="true" />
             <span>{formatClock(remainingSeconds)}</span>
           </div>
 
           <button
             type="button"
-            className="btn-primary"
+            className="btn-primary cf-btn-sm"
             disabled={isSubmittingExam}
             onClick={() => setConfirmSubmitOpen(true)}
-            style={{ padding: "0.5rem 1.1rem", fontSize: "0.86rem" }}
           >
-            <Send size={14} />
-            {isSubmittingExam ? "Scoring Exam..." : "Submit Examination"}
+            <Send size={13} />
+            <span>{isSubmittingExam ? "Scoring..." : "Submit"}</span>
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Question Navigation Strip */}
-      <div className="exam-nav-strip" role="navigation" aria-label="Question navigator">
+      <nav className="exam-nav-strip" aria-label="Question navigator">
         {test.questions.map((tq, idx) => {
           const isAns = isQuestionAnswered(tq);
           const isCur = idx === currentIdx;
@@ -370,19 +364,22 @@ const PracticeTestRunnerInner = ({
               }}
             >
               <span>Q{idx + 1}</span>
-              <span className="exam-q-type">{tq.questionType === "mcq" ? "MCQ" : `${tq.marks}M`}</span>
-              {isAns && <CheckCircle2 size={12} color="#22c55e" />}
+              <span className="exam-q-type">
+                {tq.questionType === "mcq" ? "MCQ" : `${tq.marks}M`}
+              </span>
+              {isAns && <CheckCircle2 size={11} color="#22c55e" aria-hidden="true" />}
             </button>
           );
         })}
-      </div>
+      </nav>
 
       {/* Active Question Content */}
       {currentItem.questionType === "mcq" ? (
-        <div className="panel-card" style={{ maxWidth: "860px", width: "calc(100% - 2.5rem)", margin: "1.5rem auto 0" }}>
+        <div className="panel-card cf-mcq-card">
           <div className="panel-header">
             <span className="panel-header-title">
-              Question {currentIdx + 1} &bull; Multiple Choice ({currentItem.marks} Mark)
+              Question {currentIdx + 1} &middot; {currentItem.marks} Mark
+              {currentItem.marks === 1 ? "" : "s"}
             </span>
             <span className={`badge ${isQuestionAnswered(currentItem) ? "badge-easy" : "badge-soon"}`}>
               {isQuestionAnswered(currentItem) ? "Answered" : "Unanswered"}
@@ -390,9 +387,7 @@ const PracticeTestRunnerInner = ({
           </div>
 
           <div className="panel-body">
-            <h2 style={{ fontSize: "1.06rem", fontWeight: 600, color: "var(--text-main)", lineHeight: 1.55 }}>
-              {currentItem.mcqPrompt}
-            </h2>
+            <h2 className="cf-mcq-prompt">{currentItem.mcqPrompt}</h2>
 
             <div className="mcq-options-list" role="radiogroup" aria-label={currentItem.mcqPrompt}>
               {(currentItem.mcqOptions || []).map((opt, oIdx) => {
@@ -418,30 +413,30 @@ const PracticeTestRunnerInner = ({
               })}
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: "0.75rem", flexWrap: "wrap", gap: "0.75rem" }}>
+            <div className="cf-mcq-actions">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary cf-btn-sm"
                 disabled={currentIdx === 0}
                 onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
               >
                 Previous
               </button>
-              <div style={{ display: "flex", gap: "0.6rem" }}>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-secondary cf-btn-sm"
                   onClick={handleSaveCurrentAnswer}
                 >
-                  <Save size={14} /> Save Answer
+                  <Save size={13} /> Save
                 </button>
                 {currentIdx < test.questions.length - 1 && (
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="btn-primary cf-btn-sm"
                     onClick={() => setCurrentIdx((i) => i + 1)}
                   >
-                    Save & Next
+                    Next Question
                   </button>
                 )}
               </div>
@@ -450,7 +445,6 @@ const PracticeTestRunnerInner = ({
         </div>
       ) : (
         <div className="workspace-panels-wide">
-          {/* Coding Question Left Panel */}
           <div className="panel-card">
             <div className="panel-header">
               <span className="panel-header-title">
@@ -465,25 +459,30 @@ const PracticeTestRunnerInner = ({
               <p className="detail-text">
                 <FormattedInlineText text={currentCodingQuestion?.description} />
               </p>
-              <div className="detail-block">
+              <div className="detail-block" style={{ marginBottom: 0 }}>
                 <div className="detail-label">Constraints</div>
-                <div className="code-box">{currentCodingQuestion?.constraints || "Standard constraints"}</div>
+                <div className="code-box">
+                  {currentCodingQuestion?.constraints || "Standard constraints"}
+                </div>
               </div>
               {(currentCodingQuestion?.publicTestCases || []).map((tc, i) => (
-                <div key={i} className="sample-example-box">
-                  <div className="detail-label">Sample Case {i + 1}</div>
-                  <pre className="code-box" style={{ marginTop: "0.3rem" }}>Input: {tc.displayInput || tc.stdin}</pre>
-                  <pre className="code-box" style={{ marginTop: "0.3rem" }}>Expected: {tc.expectedOutput}</pre>
+                <div key={i} className="sample-example-box" style={{ marginBottom: 0 }}>
+                  <div className="detail-label">Example {i + 1}</div>
+                  <pre className="code-box" style={{ marginTop: "0.3rem" }}>
+                    Input: {tc.displayInput || tc.stdin}
+                  </pre>
+                  <pre className="code-box" style={{ marginTop: "0.3rem" }}>
+                    Expected: {tc.expectedOutput}
+                  </pre>
                 </div>
               ))}
-              <div className="exam-note-mini">
-                <AlertTriangle size={14} color="#eab308" />
-                <span>Final grading uses 5 hidden test cases with proportional partial marks. Click Save Answer to mark ready.</span>
-              </div>
+              <p className="cf-exam-partial-note">
+                Partial credit is awarded proportionally across hidden test cases. Click Save Answer
+                when ready.
+              </p>
             </div>
           </div>
 
-          {/* Coding Question Right + Bottom Editor */}
           <div className="panel-card">
             <CodeEditorPanel
               question={currentCodingQuestion}
@@ -498,7 +497,7 @@ const PracticeTestRunnerInner = ({
               }
               onRun={handleRunCodingSample}
               onSaveDraft={handleSaveCurrentAnswer}
-              saveButtonLabel={currentAnswer.saved ? "Answer Saved" : "Save Answer"}
+              saveButtonLabel={currentAnswer.saved ? "Saved" : "Save Answer"}
               onReset={() => {
                 setAnswers((prev) => ({
                   ...prev,
@@ -510,7 +509,7 @@ const PracticeTestRunnerInner = ({
               }}
               isRunning={isRunningCode}
               showSubmitButton={false}
-              editorHeight="280px"
+              editorHeight="300px"
             />
 
             <TestCaseResultsPanel
@@ -525,9 +524,9 @@ const PracticeTestRunnerInner = ({
 
       <ConfirmModal
         isOpen={confirmSubmitOpen}
-        title="Submit Practice Examination?"
-        message={`You have answered ${answeredCount} of ${test.questions.length} questions. Once submitted, hidden test cases will be evaluated server-side and your final score will be recorded.`}
-        confirmLabel="Submit & Score Exam"
+        title="Submit practice test?"
+        message={`You have answered ${answeredCount} of ${test.questions.length} questions. Once submitted, your final score will be calculated.`}
+        confirmLabel="Submit Test"
         isBusy={isSubmittingExam}
         onConfirm={() => performExamSubmission(false)}
         onCancel={() => setConfirmSubmitOpen(false)}

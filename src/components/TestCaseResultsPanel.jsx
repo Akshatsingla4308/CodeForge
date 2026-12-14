@@ -5,7 +5,6 @@ import {
   XCircle,
   Lock,
   Clock,
-  Cpu,
   RefreshCw,
   AlertTriangle,
   ChevronDown,
@@ -17,46 +16,55 @@ export const TestCaseResultsPanel = ({
   errorMsg = "",
   isRunning = false,
   isSubmitting = false,
-  onRetry
+  onRetry,
+  forceExpanded = false
 }) => {
   const [activeTab, setActiveTab] = useState("cases");
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
 
   const isBusy = isRunning || isSubmitting;
+  const isCollapsed = forceExpanded ? false : collapsed;
   const results = Array.isArray(result?.results) ? result.results : [];
   const hasErrors = Boolean(result?.compileError || result?.runtimeError || errorMsg);
   const hasHidden = results.some((tc) => tc.isHidden);
   const safeSelectedIdx = Math.max(0, Math.min(results.length - 1, selectedCaseIdx));
   const selectedCase = results[safeSelectedIdx] || null;
 
-  const verdictLabel = result
-    ? `${result.status || (result.passed ? "Accepted" : "Failed")} — ${result.passedCount ?? 0}/${result.totalCount ?? 0} test cases passed`
+  const statusHeading = result
+    ? result.status || (result.passed ? "Accepted" : "Wrong Answer")
     : "";
+  const countSummary =
+    result && result.totalCount > 0
+      ? `${result.passedCount ?? 0}/${result.totalCount ?? 0} test cases passed`
+      : "";
 
   return (
     <div
-      className={`console-panel ${collapsed ? "is-collapsed" : ""}`}
+      className={`console-panel ${isCollapsed ? "is-collapsed" : ""}`}
       data-testid="test-results-panel"
     >
       <div className="console-header">
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", minWidth: 0 }}>
-          <button
-            type="button"
-            className="ide-tab-btn"
-            onClick={() => setCollapsed((p) => !p)}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? "Expand console panel" : "Collapse console panel"}
-            style={{ padding: "0 0.4rem", height: "26px" }}
-          >
-            <Terminal size={13} color="#a1a1aa" aria-hidden="true" />
-            <span style={{ color: "var(--text-main)", fontWeight: 600 }}>Console</span>
-            {collapsed ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-
-          <div className="ide-tabs-list">
+        <div className="console-header-left">
+          {!forceExpanded && (
             <button
               type="button"
+              className="ide-tab-btn"
+              onClick={() => setCollapsed((p) => !p)}
+              aria-expanded={!isCollapsed}
+              aria-label={isCollapsed ? "Expand console panel" : "Collapse console panel"}
+              style={{ padding: "0 0.4rem", height: "26px" }}
+            >
+              <Terminal size={13} color="#a1a1aa" aria-hidden="true" />
+              {isCollapsed ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            </button>
+          )}
+
+          <div className="ide-tabs-list" role="tablist" aria-label="Console views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "cases"}
               className={`ide-tab-btn ${activeTab === "cases" ? "active" : ""}`}
               onClick={() => {
                 setActiveTab("cases");
@@ -67,24 +75,26 @@ export const TestCaseResultsPanel = ({
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "console"}
               className={`ide-tab-btn ${activeTab === "console" ? "active" : ""}`}
               onClick={() => {
                 setActiveTab("console");
                 setCollapsed(false);
               }}
             >
-              Execution Results {hasErrors ? "!" : ""}
+              Results {hasErrors ? "•" : ""}
             </button>
           </div>
         </div>
 
         {result && !isBusy && (
-          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexShrink: 0 }}>
-            <span style={{ fontSize: "0.75rem", color: "var(--text-dim)", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              <Clock size={12} aria-hidden="true" /> {result.executionTimeMs ?? 0}ms
+          <div className="console-header-meta">
+            <span className="console-time">
+              <Clock size={12} aria-hidden="true" /> {result.executionTimeMs ?? 0} ms
             </span>
             {result.totalCount > 0 && (
-              <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: 500 }}>
+              <span className="console-passed-meta">
                 Test Cases Passed: {result.passedCount}/{result.totalCount}
               </span>
             )}
@@ -98,43 +108,49 @@ export const TestCaseResultsPanel = ({
 
       <div className="console-body">
         {isBusy ? (
-          <div style={{ color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "0.55rem", padding: "0.5rem 0", fontSize: "0.84rem" }}>
-            <Cpu size={15} color="#f97316" />
+          <div className="console-loading-row">
+            <span className="spinner-ring cf-spinner-sm" aria-hidden="true" />
             <span>
               {isSubmitting
-                ? "Evaluating code with server driver against public and hidden test cases..."
-                : "Executing public sample test cases via Judge0 sandbox..."}
+                ? "Evaluating your solution against all test cases..."
+                : "Running sample test cases..."}
             </span>
           </div>
         ) : errorMsg ? (
           <div className="execution-error-box" role="alert">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "#fca5a5", fontWeight: 600, fontSize: "0.84rem" }}>
+            <div className="execution-error-head">
               <AlertTriangle size={15} />
               <span>Execution Error</span>
             </div>
-            <p style={{ marginTop: "0.35rem", color: "#fecaca", fontSize: "0.82rem" }}>{errorMsg}</p>
+            <p className="execution-error-msg">{errorMsg}</p>
             {onRetry && (
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary cf-btn-sm"
                 onClick={onRetry}
-                style={{ marginTop: "0.65rem", padding: "0.34rem 0.7rem", fontSize: "0.78rem" }}
+                style={{ marginTop: "0.65rem" }}
               >
                 <RefreshCw size={12} />
-                Retry Execution
+                <span>Retry Execution</span>
               </button>
             )}
           </div>
         ) : !result ? (
-          <div style={{ color: "var(--text-dim)", fontSize: "0.84rem", paddingTop: "0.4rem" }}>
-            Click <strong style={{ color: "var(--text-main)" }}>Run Code</strong> to check sample test cases, or{" "}
-            <strong style={{ color: "var(--text-main)" }}>Submit Code</strong> to evaluate all public and hidden test cases.
+          <div className="console-idle-msg">
+            Click <strong>Run</strong> to check sample test cases, or <strong>Submit</strong> to
+            evaluate your solution against all test cases.
           </div>
-        ) : activeTab === "console" || result.compileError || (result.runtimeError && results.length === 0) ? (
+        ) : activeTab === "console" ||
+          result.compileError ||
+          (result.runtimeError && results.length === 0) ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
-            <div className={`console-verdict-title ${result.passed ? "is-pass" : "is-fail"}`}>
-              {verdictLabel}
+            <div className="console-verdict-banner">
+              <span className={`console-verdict-title ${result.passed ? "is-pass" : "is-fail"}`}>
+                {statusHeading}
+              </span>
+              {countSummary && <span className="console-verdict-sub">{countSummary}</span>}
             </div>
+
             {result.compileError && (
               <div className="error-pre-box">
                 <div className="error-pre-title">Compilation Error</div>
@@ -148,20 +164,32 @@ export const TestCaseResultsPanel = ({
               </div>
             )}
             {!result.compileError && !result.runtimeError && (
-              <div style={{ color: "var(--text-muted)", fontSize: "0.82rem" }}>
-                Runtime: {result.executionTimeMs ?? 0}ms &bull; Provider: {result.apiProvider || "Judge0 Cloud Sandbox"}
+              <div className="console-summary-grid">
+                <div className="console-summary-stat">
+                  <span>Status</span>
+                  <strong>{statusHeading}</strong>
+                </div>
+                <div className="console-summary-stat">
+                  <span>Test Cases</span>
+                  <strong>{countSummary || "—"}</strong>
+                </div>
+                <div className="console-summary-stat">
+                  <span>Runtime</span>
+                  <strong>{result.executionTimeMs ?? 0} ms</strong>
+                </div>
               </div>
             )}
           </div>
         ) : (
           <div>
             <div className="console-verdict-banner">
-              <div className={`console-verdict-title ${result.passed ? "is-pass" : "is-fail"}`}>
-                {verdictLabel}
-              </div>
+              <span className={`console-verdict-title ${result.passed ? "is-pass" : "is-fail"}`}>
+                {statusHeading}
+              </span>
+              {countSummary && <span className="console-verdict-sub">{countSummary}</span>}
             </div>
 
-            {/* Compact Test Case Pills Strip */}
+            {/* Test Case Selector Tabs */}
             <div className="tc-pill-strip">
               {results.map((tc, idx) => (
                 <button
@@ -184,7 +212,7 @@ export const TestCaseResultsPanel = ({
               ))}
             </div>
 
-            {/* Active Selected Case I/O */}
+            {/* Public Test Case I/O */}
             {selectedCase && !selectedCase.isHidden ? (
               <div className="tc-io-grid">
                 <div>
@@ -197,7 +225,10 @@ export const TestCaseResultsPanel = ({
                 </div>
                 <div>
                   <span className="tc-io-label">Actual Output</span>
-                  <pre className="tc-io-val" style={{ color: selectedCase.passed ? "#4ade80" : "#f87171" }}>
+                  <pre
+                    className="tc-io-val"
+                    style={{ color: selectedCase.passed ? "#4ade80" : "#f87171" }}
+                  >
                     {selectedCase.actualOutput}
                   </pre>
                 </div>
@@ -205,7 +236,7 @@ export const TestCaseResultsPanel = ({
             ) : null}
 
             {hasHidden && (
-              <div style={{ fontSize: "0.76rem", color: "var(--text-dim)", marginTop: "0.65rem" }}>
+              <div className="console-hidden-note">
                 Hidden test inputs and expected outputs are protected on the server.
               </div>
             )}

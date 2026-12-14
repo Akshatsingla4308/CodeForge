@@ -400,19 +400,27 @@ export async function fetchPracticeTestsCatalog() {
       });
       return acc;
     }, {});
-    return tests.map((t) => ({
-      id: t.id,
-      title: t.title,
-      description: t.description,
-      mode: t.mode,
-      modeLabel: t.mode === "ce_style" ? "CE-Style Practice Test" : t.mode === "topic_mini" ? "Topic Mini Test" : "Mixed Practice Test",
-      languageId: t.language_id,
-      language: t.language_id === "java" ? "Java" : t.language_id,
-      durationMinutes: t.duration_minutes,
-      totalMarks: t.total_marks,
-      instructions: t.instructions || [],
-      questions: byTest[t.id] || []
-    }));
+    return tests.map((t) => {
+      const localMatch = getPracticeTestById(t.id);
+      return {
+        id: t.id,
+        title: t.title,
+        description: localMatch?.description || t.description,
+        mode: t.mode,
+        modeLabel:
+          t.mode === "ce_style"
+            ? "25-Mark Practice Test"
+            : t.mode === "topic_mini"
+            ? "Topic Mini"
+            : "Mixed Topic",
+        languageId: t.language_id,
+        language: t.language_id === "java" ? "Java" : t.language_id,
+        durationMinutes: t.duration_minutes,
+        totalMarks: t.total_marks,
+        instructions: localMatch?.instructions?.length ? localMatch.instructions : t.instructions || [],
+        questions: byTest[t.id] || []
+      };
+    });
   } catch {
     return PRACTICE_TESTS;
   }

@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { PRACTICE_TESTS } from "../data/practiceTests";
 import { useAppStore } from "../store/useAppStore";
+import { AnimatedTabs } from "./ui/AnimatedTabs";
+import { GlassCard } from "./ui/GlassCard";
 
 export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
   const navigate = useNavigate();
@@ -34,23 +36,18 @@ export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
             </p>
           </div>
 
-          <div className="difficulty-tabs">
-            {[
+          <AnimatedTabs
+            small
+            label="Practice test mode filter"
+            items={[
               { id: "all", label: "All Modes" },
               { id: "ce_style", label: "CE-Style (25 Marks)" },
               { id: "topic_mini", label: "Topic Mini" },
               { id: "mixed", label: "Mixed Topic" }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                className={`difficulty-tab-btn ${modeFilter === tab.id ? "active" : ""}`}
-                onClick={() => setModeFilter(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+            ]}
+            value={modeFilter}
+            onChange={setModeFilter}
+          />
         </div>
 
         <div className="exam-disclaimer-banner">
@@ -126,7 +123,7 @@ export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
 
       {/* Recent Test Attempts */}
       {testAttempts.length > 0 && (
-        <div className="dashboard-panel" style={{ marginTop: "0.5rem" }}>
+        <GlassCard className="dashboard-panel" style={{ marginTop: "0.5rem" }} delayIndex={2}>
           <div className="dashboard-panel-header">
             <h2 className="dashboard-panel-title">Completed Practice Test Attempts ({testAttempts.length})</h2>
           </div>
@@ -153,7 +150,7 @@ export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
               </div>
             ))}
           </div>
-        </div>
+        </GlassCard>
       )}
     </div>
   );

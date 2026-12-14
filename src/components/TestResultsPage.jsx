@@ -1,8 +1,11 @@
 import React from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { Award, CheckCircle2, XCircle, ArrowLeft, Clock, Lock } from "lucide-react";
+import { CheckCircle2, XCircle, ArrowLeft, Clock, Lock } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 import { getPracticeTestById } from "../data/practiceTests";
+import { GlassCard } from "./ui/GlassCard";
+import { PerformanceGauge } from "./ui/PerformanceGauge";
+import { AnimatedCounter } from "./ui/AnimatedCounter";
 
 export const TestResultsPage = () => {
   const { attemptId } = useParams();
@@ -18,7 +21,7 @@ export const TestResultsPage = () => {
   if (!attempt) {
     return (
       <div className="problems-page-container">
-        <div className="dashboard-panel" style={{ padding: "2.5rem", textAlign: "center" }}>
+        <GlassCard className="dashboard-panel" style={{ padding: "2.5rem", textAlign: "center" }}>
           <h1 style={{ fontSize: "1.4rem", color: "#fff" }}>Attempt Result Not Found</h1>
           <p style={{ color: "var(--text-muted)", marginTop: "0.5rem" }}>
             Complete a practice test to inspect its score breakdown.
@@ -26,7 +29,7 @@ export const TestResultsPage = () => {
           <Link to="/tests" className="btn-primary" style={{ marginTop: "1.25rem", textDecoration: "none" }}>
             Go to Practice Tests
           </Link>
-        </div>
+        </GlassCard>
       </div>
     );
   }
@@ -37,14 +40,14 @@ export const TestResultsPage = () => {
   const secs = (attempt.timeSpentSeconds || 0) % 60;
 
   return (
-    <div className="problems-page-container" style={{ maxWidth: "1020px" }}>
+    <div className="problems-page-container" style={{ maxWidth: "1060px" }}>
       <Link to="/tests" className="btn-secondary" style={{ width: "fit-content", textDecoration: "none" }}>
         <ArrowLeft size={15} /> Back to Practice Tests
       </Link>
 
-      {/* Score Banner */}
-      <div className="profile-header-card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
+      {/* Score Banner with Corbel Performance Gauge */}
+      <GlassCard className="profile-header-card" delayIndex={0}>
+        <div className="cf-results-hero-grid">
           <div>
             <span className="dashboard-pill">
               {attempt.status === "auto_submitted" ? "Auto-Submitted on Timer Expiry" : "Practice Examination Report"}
@@ -56,43 +59,50 @@ export const TestResultsPage = () => {
               <Clock size={14} color="#ff6a00" />
               Time Spent: {mins}m {secs}s &bull; Submitted {new Date(attempt.submittedAt).toLocaleString()}
             </p>
-          </div>
 
-          <div className="score-hero-badge">
-            <Award size={24} color="#ff6a00" />
-            <div>
-              <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "#fff", lineHeight: 1 }}>
-                {attempt.earnedMarks} / {attempt.totalMarks}
+            <div className="profile-stats-bar" style={{ marginTop: "1.25rem" }}>
+              <div className="profile-stat-box">
+                <span className="profile-stat-num">
+                  <AnimatedCounter value={attempt.earnedMarks} duration={0.8} /> / {attempt.totalMarks}
+                </span>
+                <span className="profile-stat-lbl">Total Score</span>
               </div>
-              <div style={{ fontSize: "0.82rem", color: "#22c55e", fontWeight: 700, marginTop: "0.2rem" }}>
-                {attempt.percentage}% Overall Score
+              <div className="profile-stat-box">
+                <span className="profile-stat-num">
+                  <AnimatedCounter value={breakdown.mcqMarksEarned ?? 0} duration={0.8} />/{breakdown.mcqMaxMarks ?? 0}
+                </span>
+                <span className="profile-stat-lbl">MCQ Marks</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-num">
+                  <AnimatedCounter value={breakdown.codingMarksEarned ?? 0} duration={0.8} />/{breakdown.codingMaxMarks ?? 0}
+                </span>
+                <span className="profile-stat-lbl">Coding Marks (Hidden Cases)</span>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="profile-stats-bar">
-          <div className="profile-stat-box">
-            <span className="profile-stat-num">
-              {breakdown.mcqMarksEarned ?? 0}/{breakdown.mcqMaxMarks ?? 0}
-            </span>
-            <span className="profile-stat-lbl">MCQ Marks</span>
-          </div>
-          <div className="profile-stat-box">
-            <span className="profile-stat-num">
-              {breakdown.codingMarksEarned ?? 0}/{breakdown.codingMaxMarks ?? 0}
-            </span>
-            <span className="profile-stat-lbl">Coding Marks (Hidden Cases)</span>
-          </div>
-          <div className="profile-stat-box">
-            <span className="profile-stat-num">{attempt.percentage}%</span>
-            <span className="profile-stat-lbl">Accuracy Percentage</span>
+          <div
+            style={{
+              padding: "1rem",
+              borderRadius: "16px",
+              background: "rgba(255,255,255,0.03)",
+              border: "1px solid rgba(255,255,255,0.07)"
+            }}
+          >
+            <PerformanceGauge
+              score={attempt.percentage}
+              unit="%"
+              caption={`${attempt.earnedMarks} / ${attempt.totalMarks} Marks`}
+              title="Examination Score"
+              ariaLabel={`${attempt.percentage}% Overall Score`}
+            />
           </div>
         </div>
-      </div>
+      </GlassCard>
 
       {/* Question Breakdown */}
-      <div className="dashboard-panel">
+      <GlassCard className="dashboard-panel" delayIndex={1}>
         <div className="dashboard-panel-header">
           <h2 className="dashboard-panel-title">Question-by-Question Evaluation</h2>
         </div>
@@ -158,7 +168,7 @@ export const TestResultsPage = () => {
             </div>
           ))}
         </div>
-      </div>
+      </GlassCard>
     </div>
   );
 };

@@ -16,6 +16,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
 import { useDebounce } from "../hooks/useDebounce";
 import { EmptyState } from "./ui/EmptyState";
+import { AnimatedTabs } from "./ui/AnimatedTabs";
 
 const DIFFICULTY_ORDER = { Easy: 1, Medium: 2, Hard: 3 };
 const PAGE_SIZE = 10;
@@ -33,6 +34,7 @@ export const Problems = ({ questions = [] }) => {
   const debouncedSearch = useDebounce(searchTerm, 220);
   const [languageFilter, setLanguageFilter] = useState("All");
   const [difficultyFilter, setDifficultyFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [sortBy, setSortBy] = useState("default");
   const [page, setPage] = useState(1);
 
@@ -67,7 +69,12 @@ export const Problems = ({ questions = [] }) => {
         difficultyFilter === "All" ||
         q.difficulty.toLowerCase() === difficultyFilter.toLowerCase();
 
-      return matchesSearch && matchesLang && matchesDifficulty;
+      const matchesStatus =
+        statusFilter === "All" ||
+        (statusFilter === "Solved" && solvedIds.has(q.id)) ||
+        (statusFilter === "Unsolved" && !solvedIds.has(q.id));
+
+      return matchesSearch && matchesLang && matchesDifficulty && matchesStatus;
     });
 
     if (sortBy === "diff-asc") {
@@ -84,7 +91,7 @@ export const Problems = ({ questions = [] }) => {
       return [...list].sort((a, b) => a.title.localeCompare(b.title));
     }
     return list;
-  }, [safeQuestions, debouncedSearch, languageFilter, difficultyFilter, sortBy]);
+  }, [safeQuestions, debouncedSearch, languageFilter, difficultyFilter, statusFilter, sortBy, solvedIds]);
 
   const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -97,6 +104,7 @@ export const Problems = ({ questions = [] }) => {
     <div className="problems-page-container">
       <div className="problems-header">
         <div>
+          <span className="dashboard-pill">Curated Practice Catalog</span>
           <h1 className="problems-title">Problem Archive</h1>
           <p className="problems-subtitle">
             Search, filter, sort, and bookmark verified function-based and multi-language coding problems.
@@ -138,21 +146,36 @@ export const Problems = ({ questions = [] }) => {
               ))}
             </select>
 
-            <div className="difficulty-tabs">
-              {["All", "Easy", "Medium", "Hard"].map((diff) => (
-                <button
-                  key={diff}
-                  type="button"
-                  className={`difficulty-tab-btn ${difficultyFilter === diff ? "active" : ""}`}
-                  onClick={() => {
-                    setDifficultyFilter(diff);
-                    setPage(1);
-                  }}
-                >
-                  {diff}
-                </button>
-              ))}
-            </div>
+            <AnimatedTabs
+              small
+              label="Difficulty filter"
+              items={[
+                { id: "All", label: "All" },
+                { id: "Easy", label: "Easy" },
+                { id: "Medium", label: "Medium" },
+                { id: "Hard", label: "Hard" }
+              ]}
+              value={difficultyFilter}
+              onChange={(diff) => {
+                setDifficultyFilter(diff);
+                setPage(1);
+              }}
+            />
+
+            <AnimatedTabs
+              small
+              label="Completion filter"
+              items={[
+                { id: "All", label: "All" },
+                { id: "Solved", label: "Solved" },
+                { id: "Unsolved", label: "Unsolved" }
+              ]}
+              value={statusFilter}
+              onChange={(st) => {
+                setStatusFilter(st);
+                setPage(1);
+              }}
+            />
 
             <div style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
               <ArrowUpDown size={14} color="var(--text-dim)" />
@@ -291,6 +314,7 @@ export const Problems = ({ questions = [] }) => {
             setSearchTerm("");
             setLanguageFilter("All");
             setDifficultyFilter("All");
+            setStatusFilter("All");
             setSortBy("default");
           }}
         />

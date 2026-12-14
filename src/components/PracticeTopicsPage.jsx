@@ -17,6 +17,8 @@ import { useAppStore } from "../store/useAppStore";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
 import { EmptyState } from "./ui/EmptyState";
+import { AnimatedTabs } from "./ui/AnimatedTabs";
+import { ProgressBar } from "./ui/ProgressBar";
 
 const DIFFICULTY_RANK = { Easy: 1, Medium: 2, Hard: 3 };
 const PAGE_SIZE = 8;
@@ -201,8 +203,8 @@ export const PracticeTopicsPage = ({
                   <span className="topic-card-name">{t.sortOrder}. {t.name}</span>
                   <span className="topic-card-count">{t.solved}/{t.count}</span>
                 </div>
-                <div className="progress-track" style={{ marginTop: "0.45rem" }}>
-                  <div className="progress-fill" style={{ width: `${t.pct}%` }} />
+                <div style={{ marginTop: "0.45rem", width: "100%" }}>
+                  <ProgressBar percent={t.pct} height={6} />
                 </div>
               </button>
             );
@@ -210,7 +212,7 @@ export const PracticeTopicsPage = ({
         </div>
       </section>
 
-      {/* Search, Difficulty, Status & Sort Controls */}
+      {/* Search, Animated Pill Difficulty Filter, Status & Sort Controls */}
       <div className="problems-filter-bar">
         <div className="search-box">
           <Search size={16} color="var(--text-dim)" />
@@ -228,21 +230,21 @@ export const PracticeTopicsPage = ({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
-          <div className="difficulty-tabs" role="group" aria-label="Difficulty filter">
-            {["All", "Easy", "Medium", "Hard"].map((diff) => (
-              <button
-                key={diff}
-                type="button"
-                className={`difficulty-tab-btn ${difficultyFilter === diff ? "active" : ""}`}
-                onClick={() => {
-                  setDifficultyFilter(diff);
-                  setCurrentPage(1);
-                }}
-              >
-                {diff}
-              </button>
-            ))}
-          </div>
+          <AnimatedTabs
+            small
+            label="Difficulty filter"
+            items={[
+              { id: "All", label: "All" },
+              { id: "Easy", label: "Easy" },
+              { id: "Medium", label: "Medium" },
+              { id: "Hard", label: "Hard" }
+            ]}
+            value={difficultyFilter}
+            onChange={(diff) => {
+              setDifficultyFilter(diff);
+              setCurrentPage(1);
+            }}
+          />
 
           <select
             aria-label="Filter by completion status"

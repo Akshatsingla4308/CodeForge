@@ -1,34 +1,101 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Code2, Play, ChevronRight, CheckCircle2, Terminal, ClipboardCheck, Lock } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import {
+  ArrowRight,
+  Code2,
+  Play,
+  ChevronRight,
+  CheckCircle2,
+  Terminal,
+  ClipboardCheck,
+  Lock,
+  BarChart3
+} from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { initialQuestions } from "../data/publicQuestions";
+import { LANGUAGES } from "../data/curriculum";
 import { SparklesCore } from "./SparklesCore";
+import { GlassCard } from "./ui/GlassCard";
+
+const EXPO = [0.16, 1, 0.3, 1];
 
 export const LandingPage = ({ questions = [] }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const reduce = useReducedMotion();
   const safeQuestions = Array.isArray(questions) && questions.length > 0 ? questions : initialQuestions;
 
   return (
     <div className="landing-container">
       {/* Hero Section */}
       <section className="hero-section">
-        <SparklesCore particleDensity={65} />
-        <div className="hero-badge">
+        <SparklesCore particleDensity={55} />
+        <motion.div
+          className="hero-badge"
+          initial={reduce ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: EXPO }}
+        >
           <Terminal size={14} />
           Chitkara University Exam-Ready Coding Practice
-        </div>
+        </motion.div>
 
-        <h1 className="hero-title">
-          Master Java, DSA &amp; Practice Exams on <span className="hero-gradient-text">CodeForge</span>
-        </h1>
+        <motion.h1
+          className="hero-title"
+          initial={reduce ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: EXPO, delay: 0.05 }}
+        >
+          Master Coding. <span className="hero-gradient-text">Ace Your Exams.</span>
+        </motion.h1>
 
-        <p className="hero-subtitle">
-          Function-based coding workspace with locked main methods, real Judge0 sandbox execution against hidden test cases, 32 Java topics, and timed 25-mark practice assessments.
-        </p>
+        <motion.p
+          className="hero-subtitle"
+          initial={reduce ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: EXPO, delay: 0.12 }}
+        >
+          Practice real coding questions, solve function-based problems with locked main methods, execute code in isolated Judge0 sandboxes, and prepare for Chitkara-style timed coding examinations.
+        </motion.p>
 
-        <div className="hero-actions">
+        {/* Supported Languages Pill Strip */}
+        <motion.div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: "0.5rem",
+            marginBottom: "1.75rem",
+            position: "relative",
+            zIndex: 2
+          }}
+          initial={reduce ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: EXPO, delay: 0.16 }}
+        >
+          {LANGUAGES.map((lang) => (
+            <span
+              key={lang.id}
+              className="badge badge-soon"
+              style={{
+                padding: "0.35rem 0.85rem",
+                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                color: lang.id === "java" ? "#ff9f43" : "var(--text-main)"
+              }}
+            >
+              {lang.name} &bull; {lang.versionLabel}
+            </span>
+          ))}
+        </motion.div>
+
+        <motion.div
+          className="hero-actions"
+          initial={reduce ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: EXPO, delay: 0.2 }}
+        >
           {user ? (
             <>
               <button
@@ -80,22 +147,22 @@ export const LandingPage = ({ questions = [] }) => {
               </button>
             </>
           )}
-        </div>
+        </motion.div>
       </section>
 
       {/* Feature Highlights Grid */}
       <section className="features-grid">
-        <div className="feature-card">
+        <GlassCard className="feature-card" delayIndex={0} interactive>
           <div className="feature-icon-wrapper">
             <Lock size={20} />
           </div>
           <h3>Locked Main Method IDE</h3>
           <p>
-            Focus strictly on the required Java method or OOP class in Monaco Editor while trusted server drivers handle I/O parsing.
+            Focus strictly on implementing the required Java method or OOP class in Monaco Editor while trusted server drivers handle I/O parsing.
           </p>
-        </div>
+        </GlassCard>
 
-        <div className="feature-card">
+        <GlassCard className="feature-card" delayIndex={1} interactive>
           <div className="feature-icon-wrapper">
             <CheckCircle2 size={20} />
           </div>
@@ -103,27 +170,27 @@ export const LandingPage = ({ questions = [] }) => {
           <p>
             Run visible samples instantly or Submit to evaluate against protected server-side hidden edge cases on Judge0 Cloud.
           </p>
-        </div>
+        </GlassCard>
 
-        <div className="feature-card">
+        <GlassCard className="feature-card" delayIndex={2} interactive>
           <div className="feature-icon-wrapper">
             <ClipboardCheck size={20} />
           </div>
           <h3>25-Mark CE Practice Tests</h3>
           <p>
-            Timed mock assessments featuring 5 MCQs (1 mark), 2 medium coding functions (5 marks), and 1 hard challenge (10 marks).
+            Timed mock assessments combining 5 MCQs (1 mark), 2 coding functions (5 marks), and 1 hard challenge (10 marks) with partial scoring.
           </p>
-        </div>
+        </GlassCard>
 
-        <div className="feature-card">
+        <GlassCard className="feature-card" delayIndex={3} interactive>
           <div className="feature-icon-wrapper">
-            <Code2 size={20} />
+            <BarChart3 size={20} />
           </div>
-          <h3>32 Java Topics + Multi-Lang</h3>
+          <h3>Real Progress &amp; Analytics</h3>
           <p>
-            Covers ArrayList, HashMap, Stack, Queue, OOP, Two Pointers, Sliding Window, plus Python, C++, C, and JavaScript.
+            Every dashboard metric, heatmap cell, and difficulty chart is derived directly from your verified Supabase submissions across {LANGUAGES.length} languages.
           </p>
-        </div>
+        </GlassCard>
       </section>
 
       {/* Featured Challenges */}
@@ -136,8 +203,8 @@ export const LandingPage = ({ questions = [] }) => {
         </div>
 
         <div className="problem-cards-grid">
-          {safeQuestions.slice(0, 3).map((q) => (
-            <div key={q.id} className="problem-card">
+          {safeQuestions.slice(0, 3).map((q, idx) => (
+            <GlassCard key={q.id} className="problem-card" delayIndex={idx} interactive as="div">
               <div>
                 <div className="problem-card-top">
                   <span className={`badge ${q.difficulty === "Easy" ? "badge-easy" : q.difficulty === "Medium" ? "badge-medium" : "badge-hard"}`}>
@@ -156,12 +223,12 @@ export const LandingPage = ({ questions = [] }) => {
                 style={{ width: "100%", justifyContent: "space-between", marginTop: "1rem" }}
               >
                 <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <Play size={14} color="#ff6a00" />
+                  <Code2 size={14} color="#ff6a00" />
                   Solve Challenge
                 </span>
                 <ChevronRight size={16} />
               </button>
-            </div>
+            </GlassCard>
           ))}
         </div>
       </section>

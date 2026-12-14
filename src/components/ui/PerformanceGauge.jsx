@@ -72,7 +72,7 @@ export const PerformanceGauge = ({
           <defs>
             <linearGradient id={`${gradId}-gauge`} x1="0" x2="1" y1="0" y2="0">
               <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="52%" stopColor="#ff6a00" />
+              <stop offset="52%" stopColor="#f97316" />
               <stop offset="100%" stopColor="#22c55e" />
             </linearGradient>
           </defs>
@@ -84,7 +84,7 @@ export const PerformanceGauge = ({
                 y1={t.y1}
                 x2={t.x2}
                 y2={t.y2}
-                stroke={i <= litTicks ? "#ff8526" : "#64748b"}
+                stroke={i <= litTicks ? "#fb923c" : "#52525b"}
                 strokeWidth="2"
                 strokeLinecap="round"
                 style={{
@@ -113,8 +113,8 @@ export const PerformanceGauge = ({
             r="9"
             cx={kx}
             cy={ky}
-            fill="#12141c"
-            stroke="#ff8526"
+            fill="#111113"
+            stroke="#f97316"
             strokeWidth="3"
           />
           <motion.circle r="3.5" cx={kx} cy={ky} fill="#fff" />
@@ -131,11 +131,11 @@ export const PerformanceGauge = ({
         >
           <div
             style={{
-              fontSize: "2rem",
-              fontWeight: 800,
+              fontSize: "1.9rem",
+              fontWeight: 700,
               lineHeight: 1,
               letterSpacing: "-0.03em",
-              color: "#fff"
+              color: "#fafafa"
             }}
           >
             {displayNum}

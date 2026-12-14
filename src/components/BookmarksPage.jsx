@@ -4,6 +4,7 @@ import { Bookmark, Play, Trash2, Edit2, Check, X } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
 import { EmptyState } from "./ui/EmptyState";
+import { FormattedInlineText } from "../utils/formatText";
 
 export const BookmarksPage = ({ questions = [] }) => {
   const navigate = useNavigate();
@@ -66,7 +67,9 @@ export const BookmarksPage = ({ questions = [] }) => {
                   </span>
                 </div>
 
-                <p className="problem-card-desc">{question.description}</p>
+                <p className="problem-card-desc">
+                  <FormattedInlineText text={question.description} />
+                </p>
 
                 {isEditing ? (
                   <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>

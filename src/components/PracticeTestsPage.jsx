@@ -51,7 +51,7 @@ export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
         </div>
 
         <div className="exam-disclaimer-banner">
-          <Info size={16} color="#ff8526" style={{ flexShrink: 0 }} />
+          <Info size={16} color="#fb923c" style={{ flexShrink: 0 }} />
           <span>
             Note: These are independent practice tests designed for skill preparation and inspired by university coding assessment formats (not official Chitkara University examinations).
           </span>
@@ -76,16 +76,16 @@ export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
                   <span className="badge badge-easy">{test.totalMarks} Marks</span>
                 </div>
 
-                <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#fff", marginTop: "0.85rem" }}>
+                <h2 style={{ fontSize: "1.08rem", fontWeight: 600, letterSpacing: "-0.015em", color: "var(--text-main)", marginTop: "0.85rem" }}>
                   {test.title}
                 </h2>
-                <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", lineHeight: 1.5, marginTop: "0.45rem" }}>
+                <p style={{ fontSize: "0.86rem", color: "var(--text-muted)", lineHeight: 1.5, marginTop: "0.45rem" }}>
                   {test.description}
                 </p>
 
                 <div className="test-meta-chips">
-                  <span><Clock size={13} color="#ff6a00" /> {test.durationMinutes} mins</span>
-                  <span><ClipboardCheck size={13} color="#ff6a00" /> {mcqCount} MCQs + {codingCount} Coding</span>
+                  <span><Clock size={13} color="#f97316" /> {test.durationMinutes} mins</span>
+                  <span><ClipboardCheck size={13} color="#f97316" /> {mcqCount} MCQs + {codingCount} Coding</span>
                   <span><Award size={13} color="#22c55e" /> Proportional Partial Marks</span>
                 </div>
               </div>

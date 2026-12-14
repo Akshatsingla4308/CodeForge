@@ -52,7 +52,7 @@ export const CodingActivityChart = ({ dailyActivity = [], weeklyActivity = [] })
       <div className="cf-card-head">
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
           <h2 className="cf-card-title">
-            <BarChart3 size={17} color="#ff6a00" aria-hidden="true" />
+            <BarChart3 size={17} color="#f97316" aria-hidden="true" />
             Coding Activity
           </h2>
           <span style={{ fontSize: "0.78rem", color: "var(--text-dim)" }}>

@@ -112,7 +112,7 @@ export const AdminPortal = ({
             >
               <Lock size={24} />
             </div>
-            <h1 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#fff" }}>
+            <h1 style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--text-main)" }}>
               {isSupabaseConfigured ? "Administrator Role Required" : "Local Authoring Preview"}
             </h1>
             <p style={{ color: "var(--text-muted)", fontSize: "0.88rem", marginTop: "0.5rem", lineHeight: 1.5 }}>
@@ -142,7 +142,7 @@ export const AdminPortal = ({
     <div className="admin-wrapper">
       <div className="admin-header">
         <div>
-          <h1 style={{ fontSize: "1.8rem", fontWeight: 800, color: "#fff" }}>
+          <h1 style={{ fontSize: "1.6rem", fontWeight: 700, letterSpacing: "-0.025em", color: "var(--text-main)" }}>
             Admin Management Portal
           </h1>
           <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginTop: "0.25rem" }}>
@@ -152,7 +152,7 @@ export const AdminPortal = ({
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <div className="user-tag" style={{ border: "1px solid var(--orange-border)" }}>
-            <Shield size={14} color="#ff6a00" />
+            <Shield size={14} color="#f97316" />
             <span style={{ color: "var(--orange-400)" }}>
               {isSupabaseConfigured ? "Admin Role Verified" : "Local Preview Mode"}
             </span>
@@ -174,7 +174,7 @@ export const AdminPortal = ({
 
       <div className="admin-card">
         <h2 className="admin-card-title">
-          <PlusCircle size={20} color="#ff6a00" />
+          <PlusCircle size={18} color="#f97316" />
           Add New Problem
         </h2>
 

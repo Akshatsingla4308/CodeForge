@@ -19,9 +19,18 @@ import { useDebounce } from "../hooks/useDebounce";
 import { EmptyState } from "./ui/EmptyState";
 import { AnimatedTabs } from "./ui/AnimatedTabs";
 import { ProgressBar } from "./ui/ProgressBar";
+import { FormattedInlineText } from "../utils/formatText";
 
 const DIFFICULTY_RANK = { Easy: 1, Medium: 2, Hard: 3 };
 const PAGE_SIZE = 8;
+
+const JAVA_TOPIC_CATEGORIES = [
+  { label: "Java Fundamentals", sortOrders: [1, 2, 3, 4, 5, 18] },
+  { label: "Object-Oriented Programming", sortOrders: [11, 12, 13, 14, 15, 16, 17] },
+  { label: "Collections Framework", sortOrders: [19, 20, 21, 22, 23, 24, 25, 30] },
+  { label: "Data Structures", sortOrders: [6, 7, 26, 27, 28, 29] },
+  { label: "Algorithms", sortOrders: [8, 9, 10, 31, 32] }
+];
 
 export const PracticeTopicsPage = ({
   questions = [],
@@ -97,6 +106,25 @@ export const PracticeTopicsPage = ({
     });
   }, [languageTopics, languageQuestions, solvedIds]);
 
+  const groupedTopics = useMemo(() => {
+    if (activeLang.id !== "java") {
+      return [{ label: `${activeLang.name} Curriculum`, items: topicCards }];
+    }
+    const categorizedOrders = new Set(JAVA_TOPIC_CATEGORIES.flatMap((c) => c.sortOrders));
+    const sections = JAVA_TOPIC_CATEGORIES.map((cat) => ({
+      label: cat.label,
+      items: cat.sortOrders
+        .map((order) => topicCards.find((t) => t.sortOrder === order))
+        .filter(Boolean)
+    })).filter((s) => s.items.length > 0);
+
+    const remaining = topicCards.filter((t) => !categorizedOrders.has(t.sortOrder));
+    if (remaining.length > 0) {
+      sections.push({ label: "Additional Topics", items: remaining });
+    }
+    return sections;
+  }, [activeLang.id, activeLang.name, topicCards]);
+
   const filteredQuestions = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase();
     const list = languageQuestions.filter((q) => {
@@ -134,9 +162,9 @@ export const PracticeTopicsPage = ({
     <div className="problems-page-container">
       {/* Header & Breadcrumb */}
       <div className="problems-header">
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <Link to="/practice" className="btn-secondary" style={{ padding: "0.4rem 0.75rem", fontSize: "0.82rem", textDecoration: "none" }}>
-            <ArrowLeft size={14} />
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+          <Link to="/practice" className="btn-secondary" style={{ padding: "0.35rem 0.7rem", fontSize: "0.8rem" }}>
+            <ArrowLeft size={13} />
             All Languages
           </Link>
           {selectedTopic && (
@@ -144,32 +172,30 @@ export const PracticeTopicsPage = ({
               type="button"
               className="btn-secondary"
               onClick={() => navigate(`/practice/${activeLang.slug}`)}
-              style={{ padding: "0.4rem 0.75rem", fontSize: "0.82rem" }}
+              style={{ padding: "0.35rem 0.7rem", fontSize: "0.8rem" }}
             >
               All {activeLang.name} Topics
             </button>
           )}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem" }}>
-          <div>
-            <h1 className="problems-title">
-              {selectedTopic ? `${activeLang.name}: ${selectedTopic.name}` : `${activeLang.name} Topics & Challenges`}
-            </h1>
-            <p className="problems-subtitle">
-              {selectedTopic
-                ? selectedTopic.description
-                : `${languageTopics.length} structured topics and ${languageQuestions.length} verified practice questions (${activeLang.versionLabel}).`}
-            </p>
-          </div>
+        <div>
+          <h1 className="problems-title">
+            {selectedTopic ? `${activeLang.name}: ${selectedTopic.name}` : `${activeLang.name} Topics & Challenges`}
+          </h1>
+          <p className="problems-subtitle">
+            {selectedTopic
+              ? selectedTopic.description
+              : `${languageTopics.length} structured topics and ${languageQuestions.length} verified practice questions (${activeLang.versionLabel}).`}
+          </p>
         </div>
       </div>
 
-      {/* Topic Selector Grid */}
-      <section aria-label="Language topics">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.85rem" }}>
-          <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "#fff", display: "flex", alignItems: "center", gap: "0.45rem" }}>
-            <Layers size={16} color="#ff6a00" />
+      {/* Categorized Compact Topic Selector Grid */}
+      <section aria-label="Language topics" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <h2 style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--text-main)", display: "flex", alignItems: "center", gap: "0.45rem" }}>
+            <Layers size={15} color="#a1a1aa" />
             {activeLang.name} Topics ({languageTopics.length})
           </h2>
           {selectedTopic && (
@@ -183,39 +209,50 @@ export const PracticeTopicsPage = ({
           )}
         </div>
 
-        <div className="topics-compact-grid">
-          {topicCards.map((t) => {
-            const isActiveTopic = selectedTopic?.id === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                className={`topic-card-btn ${isActiveTopic ? "active" : ""}`}
-                onClick={() =>
-                  navigate(
-                    isActiveTopic
-                      ? `/practice/${activeLang.slug}`
-                      : `/practice/${activeLang.slug}/${t.id}`
-                  )
-                }
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: "0.5rem" }}>
-                  <span className="topic-card-name">{t.sortOrder}. {t.name}</span>
-                  <span className="topic-card-count">{t.solved}/{t.count}</span>
-                </div>
-                <div style={{ marginTop: "0.45rem", width: "100%" }}>
-                  <ProgressBar percent={t.pct} height={6} />
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        {groupedTopics.map((section) => (
+          <div key={section.label} className="topic-category-section">
+            <div className="topic-category-header">
+              <span className="topic-category-title">{section.label}</span>
+              <span style={{ fontSize: "0.72rem", color: "var(--text-dim)" }}>
+                {section.items.length} topics
+              </span>
+            </div>
+
+            <div className="topics-compact-grid">
+              {section.items.map((t) => {
+                const isActiveTopic = selectedTopic?.id === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`topic-card-btn ${isActiveTopic ? "active" : ""}`}
+                    onClick={() =>
+                      navigate(
+                        isActiveTopic
+                          ? `/practice/${activeLang.slug}`
+                          : `/practice/${activeLang.slug}/${t.id}`
+                      )
+                    }
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: "0.5rem" }}>
+                      <span className="topic-card-name">{t.sortOrder}. {t.name}</span>
+                      <span className="topic-card-count">{t.solved}/{t.count}</span>
+                    </div>
+                    <div style={{ marginTop: "0.4rem", width: "100%" }}>
+                      <ProgressBar percent={t.pct} height={4} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </section>
 
-      {/* Search, Animated Pill Difficulty Filter, Status & Sort Controls */}
+      {/* Search, Difficulty, Status & Sort Controls */}
       <div className="problems-filter-bar">
         <div className="search-box">
-          <Search size={16} color="var(--text-dim)" />
+          <Search size={15} color="var(--text-dim)" />
           <input
             type="text"
             aria-label="Search topic questions"
@@ -229,7 +266,7 @@ export const PracticeTopicsPage = ({
           />
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
           <AnimatedTabs
             small
             label="Difficulty filter"
@@ -249,7 +286,7 @@ export const PracticeTopicsPage = ({
           <select
             aria-label="Filter by completion status"
             className="form-select"
-            style={{ padding: "0.45rem 0.7rem", fontSize: "0.82rem" }}
+            style={{ padding: "0.35rem 0.65rem", fontSize: "0.8rem" }}
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -262,11 +299,11 @@ export const PracticeTopicsPage = ({
           </select>
 
           <div style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-            <ArrowUpDown size={14} color="var(--text-dim)" />
+            <ArrowUpDown size={13} color="var(--text-dim)" />
             <select
               aria-label="Sort questions"
               className="form-select"
-              style={{ padding: "0.45rem 0.7rem", fontSize: "0.82rem" }}
+              style={{ padding: "0.35rem 0.65rem", fontSize: "0.8rem" }}
               value={sortBy}
               onChange={(e) => {
                 setSortBy(e.target.value);
@@ -284,16 +321,16 @@ export const PracticeTopicsPage = ({
 
       {/* Meta Count */}
       <div className="problems-meta-bar">
-        <div style={{ color: "var(--text-muted)", fontSize: "0.88rem" }}>
+        <div style={{ color: "var(--text-muted)", fontSize: "0.84rem" }}>
           Showing <strong>{filteredQuestions.length}</strong> question{filteredQuestions.length === 1 ? "" : "s"}
           {selectedTopic ? ` in ${selectedTopic.name}` : ""}
         </div>
-        <div style={{ color: "var(--text-dim)", fontSize: "0.82rem" }}>
+        <div style={{ color: "var(--text-dim)", fontSize: "0.78rem" }}>
           Page {safePage} of {totalPages}
         </div>
       </div>
 
-      {/* Paginated Question List */}
+      {/* Paginated Compact Question List */}
       {paginatedQuestions.length > 0 ? (
         <div className="problems-list-grid">
           {paginatedQuestions.map((q, idx) => {
@@ -314,7 +351,7 @@ export const PracticeTopicsPage = ({
                   <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
                     {isSolved ? (
                       <span className="badge badge-easy">
-                        <CheckCircle2 size={12} /> Solved
+                        <CheckCircle2 size={11} /> Solved
                       </span>
                     ) : isAttempted ? (
                       <span className="badge badge-lang">Attempted</span>
@@ -341,15 +378,17 @@ export const PracticeTopicsPage = ({
                       aria-label={isBookmarked ? "Remove bookmark" : "Bookmark question"}
                       title={isBookmarked ? "Remove bookmark" : "Bookmark question"}
                     >
-                      {isBookmarked ? <BookmarkCheck size={16} color="#ff6a00" /> : <Bookmark size={16} />}
+                      {isBookmarked ? <BookmarkCheck size={15} color="#f97316" /> : <Bookmark size={15} />}
                     </button>
                   </div>
                 </div>
 
-                <p className="problem-card-desc">{q.description}</p>
+                <p className="problem-card-desc">
+                  <FormattedInlineText text={q.description} />
+                </p>
 
                 <div className="problem-card-action-bar">
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
+                  <span style={{ fontSize: "0.78rem", color: "var(--text-dim)", fontFamily: "var(--font-mono)", overflowWrap: "anywhere" }}>
                     {q.functionSignature || "public static void main(String[] args)"}
                   </span>
 
@@ -357,11 +396,11 @@ export const PracticeTopicsPage = ({
                     type="button"
                     className="btn-primary"
                     onClick={() => navigate(`/problem/${q.id}?lang=${encodeURIComponent(activeLang.name)}`)}
-                    style={{ padding: "0.48rem 1rem", fontSize: "0.86rem" }}
+                    style={{ padding: "0.38rem 0.85rem", fontSize: "0.8rem" }}
                   >
-                    <Play size={13} fill="#fff" />
+                    <Play size={12} />
                     <span>Solve Question</span>
-                    <ChevronRight size={15} />
+                    <ChevronRight size={14} />
                   </button>
                 </div>
               </div>
@@ -391,9 +430,9 @@ export const PracticeTopicsPage = ({
             disabled={safePage === 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
           >
-            <ChevronLeft size={15} /> Previous
+            <ChevronLeft size={14} /> Previous
           </button>
-          <span style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>
+          <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
             Page {safePage} of {totalPages}
           </span>
           <button
@@ -402,7 +441,7 @@ export const PracticeTopicsPage = ({
             disabled={safePage === totalPages}
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
           >
-            Next <ChevronRight size={15} />
+            Next <ChevronRight size={14} />
           </button>
         </div>
       )}

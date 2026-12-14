@@ -43,7 +43,7 @@ export const ActivityHeatmap = ({
       <div className="cf-card-head">
         <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
           <h2 className="cf-card-title">
-            <Flame size={17} color="#ff6a00" aria-hidden="true" />
+            <Flame size={17} color="#f97316" aria-hidden="true" />
             Coding Streak Heatmap
           </h2>
           <span style={{ fontSize: "0.76rem", color: "var(--text-dim)" }}>

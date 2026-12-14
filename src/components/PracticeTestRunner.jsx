@@ -18,6 +18,7 @@ import { runPublicTestCases, submitPracticeTestAttempt } from "../services/execu
 import { CodeEditorPanel } from "./CodeEditorPanel";
 import { TestCaseResultsPanel } from "./TestCaseResultsPanel";
 import { ConfirmModal } from "./ui/ConfirmModal";
+import { FormattedInlineText } from "../utils/formatText";
 
 function formatClock(totalSeconds) {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -231,7 +232,7 @@ const PracticeTestRunnerInner = ({
             <span className="badge badge-easy">{test.totalMarks} Total Marks</span>
           </div>
 
-          <h1 style={{ fontSize: "1.8rem", fontWeight: 800, color: "#fff", marginTop: "0.9rem" }}>
+          <h1 style={{ fontSize: "1.55rem", fontWeight: 700, letterSpacing: "-0.025em", color: "var(--text-main)", marginTop: "0.9rem" }}>
             {test.title}
           </h1>
           <p style={{ color: "var(--text-muted)", marginTop: "0.4rem", lineHeight: 1.55 }}>
@@ -254,7 +255,7 @@ const PracticeTestRunnerInner = ({
           </div>
 
           <div style={{ marginTop: "1.5rem" }}>
-            <h2 style={{ fontSize: "1rem", fontWeight: 700, color: "#fff", marginBottom: "0.65rem" }}>
+            <h2 style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--text-main)", marginBottom: "0.55rem" }}>
               Examination Instructions
             </h2>
             <ul className="instructions-list">
@@ -310,11 +311,20 @@ const PracticeTestRunnerInner = ({
     <div className="workspace-layout">
       {/* Top Exam Control Bar */}
       <div className="exam-topbar">
-        <div>
-          <div style={{ fontSize: "0.78rem", color: "var(--orange-400)", fontWeight: 700 }}>
-            {test.modeLabel} &bull; Independent Practice
+        <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flexWrap: "wrap" }}>
+          <Link
+            to="/tests"
+            className="btn-secondary"
+            style={{ textDecoration: "none", padding: "0.35rem 0.65rem", fontSize: "0.8rem" }}
+          >
+            <ArrowLeft size={14} /> Exit Exam
+          </Link>
+          <div>
+            <div style={{ fontSize: "0.72rem", color: "var(--orange-400)", fontWeight: 600 }}>
+              {test.modeLabel} &bull; Independent Practice
+            </div>
+            <h1 style={{ fontSize: "1rem", fontWeight: 600, color: "var(--text-main)", letterSpacing: "-0.015em" }}>{test.title}</h1>
           </div>
-          <h1 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#fff" }}>{test.title}</h1>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flexWrap: "wrap" }}>
@@ -369,7 +379,7 @@ const PracticeTestRunnerInner = ({
 
       {/* Active Question Content */}
       {currentItem.questionType === "mcq" ? (
-        <div className="panel-card" style={{ maxWidth: "880px", width: "100%", margin: "0 auto" }}>
+        <div className="panel-card" style={{ maxWidth: "860px", width: "calc(100% - 2.5rem)", margin: "1.5rem auto 0" }}>
           <div className="panel-header">
             <span className="panel-header-title">
               Question {currentIdx + 1} &bull; Multiple Choice ({currentItem.marks} Mark)
@@ -380,7 +390,7 @@ const PracticeTestRunnerInner = ({
           </div>
 
           <div className="panel-body">
-            <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#fff", lineHeight: 1.5 }}>
+            <h2 style={{ fontSize: "1.06rem", fontWeight: 600, color: "var(--text-main)", lineHeight: 1.55 }}>
               {currentItem.mcqPrompt}
             </h2>
 
@@ -452,7 +462,9 @@ const PracticeTestRunnerInner = ({
               {currentCodingQuestion?.functionSignature && (
                 <code className="signature-pill">{currentCodingQuestion.functionSignature}</code>
               )}
-              <p className="detail-text">{currentCodingQuestion?.description}</p>
+              <p className="detail-text">
+                <FormattedInlineText text={currentCodingQuestion?.description} />
+              </p>
               <div className="detail-block">
                 <div className="detail-label">Constraints</div>
                 <div className="code-box">{currentCodingQuestion?.constraints || "Standard constraints"}</div>

@@ -7,7 +7,7 @@ import { AnimatedCounter } from "./AnimatedCounter";
 // https://codeandchill.store/templates/corbel
 const COLOR_BY_DIFF = {
   Easy: "#22c55e",
-  Medium: "#ff8526",
+  Medium: "#f97316",
   Hard: "#ef4444"
 };
 
@@ -41,7 +41,7 @@ export const DifficultyDonut = ({ difficultyBreakdown = [], solvedCount = 0 }) =
     <div>
       <div className="cf-card-head">
         <h2 className="cf-card-title">
-          <PieChart size={17} color="#ff6a00" aria-hidden="true" />
+          <PieChart size={17} color="#f97316" aria-hidden="true" />
           Difficulty Distribution
         </h2>
         <span style={{ fontSize: "0.76rem", color: "var(--text-dim)" }}>
@@ -53,7 +53,7 @@ export const DifficultyDonut = ({ difficultyBreakdown = [], solvedCount = 0 }) =
         <ul style={{ listStyle: "none", display: "grid", gap: "0.45rem", margin: 0, padding: 0 }}>
           {segments.map((seg, i) => {
             const isDimmed = focusIdx >= 0 && focusIdx !== i;
-            const color = COLOR_BY_DIFF[seg.difficulty] || "#ff6a00";
+            const color = COLOR_BY_DIFF[seg.difficulty] || "#f97316";
             return (
               <li key={seg.difficulty}>
                 <button
@@ -120,7 +120,7 @@ export const DifficultyDonut = ({ difficultyBreakdown = [], solvedCount = 0 }) =
                   fill="none"
                   strokeWidth="18"
                   strokeLinecap="round"
-                  stroke={COLOR_BY_DIFF[s.difficulty] || "#ff6a00"}
+                  stroke={COLOR_BY_DIFF[s.difficulty] || "#f97316"}
                   style={{ cursor: "pointer", originX: "50%", originY: "50%" }}
                   onPointerEnter={() => setFocusIdx(i)}
                   onPointerLeave={() => setFocusIdx(-1)}
@@ -149,7 +149,7 @@ export const DifficultyDonut = ({ difficultyBreakdown = [], solvedCount = 0 }) =
               pointerEvents: "none"
             }}
           >
-            <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#fff", lineHeight: 1.05 }}>
+            <div style={{ fontSize: "1.4rem", fontWeight: 700, color: "#fafafa", lineHeight: 1.05 }}>
               <AnimatedCounter value={activeItem?.numerator ?? 0} duration={0.6} />
             </div>
             <small style={{ fontSize: "0.7rem", color: "var(--text-dim)", marginTop: "2px" }}>

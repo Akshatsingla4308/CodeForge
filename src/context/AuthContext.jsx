@@ -1,223 +1,162 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { supabase, isSupabaseConfigured } from "../lib/supabaseClient";
+import { useAppStore } from "../store/useAppStore";
+import { AuthContext } from "./authContextInstance";
 
-// Create the Authentication Context
-const AuthContext = createContext(null);
-
-// Primary evaluation / owner account credentials
-export const DEFAULT_ACCOUNT_EMAIL = "aksaht.singla@gmail.com";
-export const DEFAULT_ACCOUNT_NAME = "Akshat Singla";
-export const DEFAULT_PASSWORD = "CodeForge123";
-export const EVAL_DEMO_EMAIL = "demo@codeforge.dev";
-
-// Client-side demonstration hashing helper
-const hashPassword = (pwd) => {
+function hashLocalPreviewPassword(pwd) {
   try {
-    return btoa("codeforge_client_salt_" + pwd);
-  } catch (e) {
-    return "client_hash_" + pwd;
+    return btoa("cf_preview_salt_" + pwd);
+  } catch {
+    return "cf_preview_" + pwd;
   }
-};
+}
 
-// Safe blank initial progress structure for any user
-const getCleanProgress = () => ({
-  attemptedQuestions: [],
-  solvedQuestions: [],
-  preferredLanguage: "Java",
-  activity: []
-});
-
-// Sanitizes stored progress to ensure fabricated legacy mock data is eliminated
-const sanitizeProgress = (data) => {
-  if (!data || typeof data !== "object") return getCleanProgress();
-
-  // If this progress still contains legacy fabricated mock activity, reset to clean state
-  const hasLegacyMockActivity =
-    Array.isArray(data.activity) &&
-    data.activity.some((a) => a?.timestamp === "Yesterday at 4:30 PM" || a?.id === "act-1");
-
-  if (hasLegacyMockActivity) {
-    return getCleanProgress();
-  }
-
+function mapSupabaseUser(authUser, profile = null) {
+  if (!authUser) return null;
+  const meta = authUser.user_metadata || {};
   return {
-    attemptedQuestions: Array.isArray(data.attemptedQuestions) ? data.attemptedQuestions : [],
-    solvedQuestions: Array.isArray(data.solvedQuestions) ? data.solvedQuestions : [],
-    preferredLanguage: data.preferredLanguage || "Java",
-    activity: Array.isArray(data.activity) ? data.activity : []
+    id: authUser.id,
+    email: authUser.email,
+    name: profile?.full_name || meta.full_name || authUser.email?.split("@")[0] || "Student",
+    rollNumber: profile?.roll_number || meta.roll_number || "",
+    semester: profile?.semester || meta.semester || "3rd Semester",
+    university: profile?.university || "Chitkara University",
+    role: profile?.role || "student",
+    preferredLanguage: profile?.preferred_language || "Java",
+    createdAt: (profile?.created_at || authUser.created_at || new Date().toISOString()).split("T")[0]
   };
-};
+}
 
 export const AuthProvider = ({ children }) => {
-  // 1. Current logged-in user state
+  const loadWorkspaceData = useAppStore((s) => s.loadWorkspaceData);
+  const clearWorkspaceData = useAppStore((s) => s.clearWorkspaceData);
+  const submissions = useAppStore((s) => s.submissions);
+  const recordSubmission = useAppStore((s) => s.recordSubmission);
+
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [user, setUser] = useState(() => {
+    if (isSupabaseConfigured) return null;
     try {
       const savedUser = localStorage.getItem("codeforge_current_user");
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        // Cleanse legacy "Demo Developer" label if present
-        if (parsed?.name === "Demo Developer") {
-          parsed.name = DEFAULT_ACCOUNT_NAME;
-          if (parsed.email === EVAL_DEMO_EMAIL) {
-            parsed.email = DEFAULT_ACCOUNT_EMAIL;
-          }
-          localStorage.setItem("codeforge_current_user", JSON.stringify(parsed));
-        }
-        return parsed;
-      }
-      return null;
-    } catch (err) {
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch {
       return null;
     }
   });
 
-  // 2. User-specific progress (attempted questions, solved questions, activity log)
-  const [userProgress, setUserProgress] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem("codeforge_current_user");
-      if (savedUser) {
-        const u = JSON.parse(savedUser);
-        if (u?.email) {
-          const key = `codeforge_progress_${u.email.toLowerCase()}`;
-          const savedProgress = localStorage.getItem(key);
-          if (savedProgress) {
-            return sanitizeProgress(JSON.parse(savedProgress));
-          }
-        }
-      }
-      return getCleanProgress();
-    } catch (err) {
-      return getCleanProgress();
-    }
-  });
-
-  // Ensure accounts list exists and is seeded with Akshat Singla's account
+  // Hydrate Supabase Auth session & subscribe to auth state changes
   useEffect(() => {
-    try {
-      const savedAccounts = localStorage.getItem("codeforge_accounts");
-      let accounts = savedAccounts ? JSON.parse(savedAccounts) : [];
-
-      // Cleanse legacy demo developer name from any existing accounts in localStorage
-      let accountsModified = false;
-      accounts = accounts.map((acc) => {
-        if (acc.name === "Demo Developer") {
-          accountsModified = true;
-          return {
-            ...acc,
-            name: DEFAULT_ACCOUNT_NAME,
-            email: acc.email === EVAL_DEMO_EMAIL ? DEFAULT_ACCOUNT_EMAIL : acc.email
-          };
-        }
-        return acc;
-      });
-
-      const hasAkshat = accounts.some(
-        (acc) => acc.email.toLowerCase() === DEFAULT_ACCOUNT_EMAIL.toLowerCase()
-      );
-
-      if (!hasAkshat) {
-        accounts.push({
-          id: "user-akshat-01",
-          name: DEFAULT_ACCOUNT_NAME,
-          email: DEFAULT_ACCOUNT_EMAIL,
-          passwordHash: hashPassword(DEFAULT_PASSWORD),
-          role: "Developer",
-          createdAt: "2026-10-26"
-        });
-        accountsModified = true;
-      }
-
-      if (accountsModified || !savedAccounts) {
-        localStorage.setItem("codeforge_accounts", JSON.stringify(accounts));
-      }
-    } catch (err) {
-      console.error("Error initializing accounts:", err);
+    if (!isSupabaseConfigured || !supabase) {
+      return undefined;
     }
-  }, []);
 
-  // Sync user progress whenever active user changes
-  useEffect(() => {
-    if (user?.email) {
+    let mounted = true;
+
+    async function hydrateSession() {
       try {
-        const key = `codeforge_progress_${user.email.toLowerCase()}`;
-        const savedProgress = localStorage.getItem(key);
-        if (savedProgress) {
-          const cleaned = sanitizeProgress(JSON.parse(savedProgress));
-          setUserProgress(cleaned);
-        } else {
-          const initNew = getCleanProgress();
-          localStorage.setItem(key, JSON.stringify(initNew));
-          setUserProgress(initNew);
+        const { data } = await supabase.auth.getSession();
+        const sessionUser = data?.session?.user;
+        if (sessionUser && mounted) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("*")
+            .eq("id", sessionUser.id)
+            .maybeSingle();
+          const mapped = mapSupabaseUser(sessionUser, profile);
+          setUser(mapped);
+          await loadWorkspaceData(mapped.id);
         }
-      } catch (err) {
-        console.error("Error loading user progress:", err);
+      } finally {
+        if (mounted) setAuthLoading(false);
       }
-    } else {
-      setUserProgress(getCleanProgress());
     }
-  }, [user?.email]);
 
-  // Login handler
-  const login = (email, password) => {
-    try {
-      const cleanEmail = (email || "").trim().toLowerCase();
-      const cleanPass = (password || "").trim();
+    hydrateSession();
 
-      // Check registered accounts in localStorage
-      const savedAccounts = localStorage.getItem("codeforge_accounts");
-      let accounts = savedAccounts ? JSON.parse(savedAccounts) : [];
-      const enteredHash = hashPassword(cleanPass);
-
-      // Support default account or eval demo alias directly
-      if (
-        (cleanEmail === DEFAULT_ACCOUNT_EMAIL.toLowerCase() || cleanEmail === EVAL_DEMO_EMAIL) &&
-        cleanPass === DEFAULT_PASSWORD
-      ) {
-        const ownerUser = {
-          id: "user-akshat-01",
-          name: DEFAULT_ACCOUNT_NAME,
-          email: DEFAULT_ACCOUNT_EMAIL,
-          role: "Developer",
-          createdAt: "2026-10-26"
-        };
-        setUser(ownerUser);
-        localStorage.setItem("codeforge_current_user", JSON.stringify(ownerUser));
-
-        const progKey = `codeforge_progress_${DEFAULT_ACCOUNT_EMAIL.toLowerCase()}`;
-        const existingProg = localStorage.getItem(progKey);
-        if (existingProg) {
-          setUserProgress(sanitizeProgress(JSON.parse(existingProg)));
-        } else {
-          const clean = getCleanProgress();
-          localStorage.setItem(progKey, JSON.stringify(clean));
-          setUserProgress(clean);
-        }
-        return { success: true };
+    const { data: subscription } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!mounted) return;
+      if (session?.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", session.user.id)
+          .maybeSingle();
+        const mapped = mapSupabaseUser(session.user, profile);
+        setUser(mapped);
+        await loadWorkspaceData(mapped.id);
+      } else {
+        setUser(null);
+        clearWorkspaceData();
       }
+      setAuthLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+      subscription?.subscription?.unsubscribe();
+    };
+  }, [loadWorkspaceData, clearWorkspaceData]);
+
+  // Load workspace data when local preview user changes
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      if (user?.id) {
+        loadWorkspaceData(user.id);
+      } else {
+        clearWorkspaceData();
+      }
+    }
+  }, [user?.id, loadWorkspaceData, clearWorkspaceData]);
+
+  const login = useCallback(async (email, password) => {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    const cleanPass = (password || "").trim();
+
+    if (!cleanEmail || !cleanPass) {
+      return { success: false, message: "Please provide both email and password." };
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: cleanPass
+      });
+      if (error) {
+        return { success: false, message: error.message || "Invalid email or password." };
+      }
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      const mapped = mapSupabaseUser(data.user, profile);
+      setUser(mapped);
+      await loadWorkspaceData(mapped.id);
+      return { success: true };
+    }
+
+    // Local Evaluation Preview mode (browser-scoped accounts created via /register)
+    try {
+      const savedAccounts = localStorage.getItem("codeforge_accounts");
+      const accounts = savedAccounts ? JSON.parse(savedAccounts) : [];
+      const enteredHash = hashLocalPreviewPassword(cleanPass);
 
       const found = accounts.find(
-        (acc) => acc.email.toLowerCase() === cleanEmail && acc.passwordHash === enteredHash
+        (acc) => acc.email?.toLowerCase() === cleanEmail && acc.passwordHash === enteredHash
       );
-
       if (found) {
         const loggedUser = {
           id: found.id,
           name: found.name,
           email: found.email,
-          role: found.role || "Developer",
+          rollNumber: found.rollNumber || "",
+          semester: found.semester || "3rd Semester",
+          university: found.university || "Chitkara University",
+          role: found.role || "student",
           createdAt: found.createdAt || new Date().toISOString().split("T")[0]
         };
         setUser(loggedUser);
         localStorage.setItem("codeforge_current_user", JSON.stringify(loggedUser));
-
-        const progKey = `codeforge_progress_${found.email.toLowerCase()}`;
-        const existingProg = localStorage.getItem(progKey);
-        if (existingProg) {
-          setUserProgress(sanitizeProgress(JSON.parse(existingProg)));
-        } else {
-          const clean = getCleanProgress();
-          localStorage.setItem(progKey, JSON.stringify(clean));
-          setUserProgress(clean);
-        }
         return { success: true };
       }
 
@@ -226,22 +165,48 @@ export const AuthProvider = ({ children }) => {
         message: "Invalid email or password. Please verify your credentials or create an account."
       };
     } catch (err) {
-      return { success: false, message: "Authentication error: " + err.message };
+      return { success: false, message: `Authentication error: ${err.message}` };
     }
-  };
+  }, [loadWorkspaceData]);
 
-  // Sign up handler
-  const signup = (name, email, password) => {
+  const signup = useCallback(async ({ name, email, password, rollNumber = "", semester = "3rd Semester" }) => {
+    const cleanName = (name || "").trim();
+    const cleanEmail = (email || "").trim().toLowerCase();
+    const cleanPass = (password || "").trim();
+
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password: cleanPass,
+        options: {
+          data: {
+            full_name: cleanName,
+            roll_number: rollNumber.trim(),
+            semester
+          },
+          emailRedirectTo: `${window.location.origin}/dashboard`
+        }
+      });
+      if (error) {
+        return { success: false, message: error.message || "Registration failed." };
+      }
+      if (!data.session) {
+        return {
+          success: true,
+          requiresEmailConfirmation: true,
+          message: "Account created! Please check your email and confirm your address before signing in."
+        };
+      }
+      const mapped = mapSupabaseUser(data.user);
+      setUser(mapped);
+      await loadWorkspaceData(mapped.id);
+      return { success: true };
+    }
+
     try {
-      const cleanName = (name || "").trim();
-      const cleanEmail = (email || "").trim().toLowerCase();
-      const cleanPass = (password || "").trim();
-
       const savedAccounts = localStorage.getItem("codeforge_accounts");
       const accounts = savedAccounts ? JSON.parse(savedAccounts) : [];
-
-      // Check if email already registered
-      if (accounts.some((acc) => acc.email.toLowerCase() === cleanEmail)) {
+      if (accounts.some((acc) => acc.email?.toLowerCase() === cleanEmail)) {
         return { success: false, message: "An account with this email already exists." };
       }
 
@@ -249,160 +214,147 @@ export const AuthProvider = ({ children }) => {
         id: "user-" + Date.now(),
         name: cleanName,
         email: cleanEmail,
-        passwordHash: hashPassword(cleanPass),
-        role: "Developer",
+        passwordHash: hashLocalPreviewPassword(cleanPass),
+        rollNumber: rollNumber.trim(),
+        semester,
+        university: "Chitkara University",
+        role: "student",
         createdAt: new Date().toISOString().split("T")[0]
       };
-
       accounts.push(newAccount);
       localStorage.setItem("codeforge_accounts", JSON.stringify(accounts));
 
-      // Auto login user after successful signup
       const loggedUser = {
         id: newAccount.id,
         name: newAccount.name,
         email: newAccount.email,
+        rollNumber: newAccount.rollNumber,
+        semester: newAccount.semester,
+        university: newAccount.university,
         role: newAccount.role,
         createdAt: newAccount.createdAt
       };
-
       setUser(loggedUser);
       localStorage.setItem("codeforge_current_user", JSON.stringify(loggedUser));
-
-      // Create blank progress record for the new user
-      const blankProg = getCleanProgress();
-      localStorage.setItem(`codeforge_progress_${cleanEmail}`, JSON.stringify(blankProg));
-      setUserProgress(blankProg);
-
       return { success: true };
     } catch (err) {
-      return { success: false, message: "Signup error: " + err.message };
+      return { success: false, message: `Signup error: ${err.message}` };
     }
-  };
+  }, [loadWorkspaceData]);
 
-  // Logout handler
-  const logout = () => {
+  const logout = useCallback(async () => {
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut({ scope: "local" });
+    } else {
+      localStorage.removeItem("codeforge_current_user");
+    }
     setUser(null);
-    localStorage.removeItem("codeforge_current_user");
-    setUserProgress(getCleanProgress());
-  };
+    clearWorkspaceData();
+  }, [clearWorkspaceData]);
 
-  // Update profile name
-  const updateProfile = (newName) => {
-    if (!user) return;
-    const trimmed = (newName || "").trim();
-    if (!trimmed) return;
+  const updateProfile = useCallback(async (updates) => {
+    if (!user) return { success: false };
+    const nextName = (typeof updates === "string" ? updates : updates?.name || user.name).trim();
+    const nextRoll = typeof updates === "object" && updates?.rollNumber !== undefined
+      ? updates.rollNumber.trim()
+      : user.rollNumber || "";
+    const nextSem = typeof updates === "object" && updates?.semester
+      ? updates.semester
+      : user.semester || "3rd Semester";
 
-    const updatedUser = { ...user, name: trimmed };
-    setUser(updatedUser);
-    localStorage.setItem("codeforge_current_user", JSON.stringify(updatedUser));
+    if (!nextName) return { success: false, message: "Name cannot be empty." };
 
-    // Update in accounts array too
-    try {
-      const savedAccounts = localStorage.getItem("codeforge_accounts");
-      if (savedAccounts) {
-        const accounts = JSON.parse(savedAccounts);
-        const updated = accounts.map((acc) =>
-          acc.email.toLowerCase() === user.email.toLowerCase() ? { ...acc, name: trimmed } : acc
-        );
-        localStorage.setItem("codeforge_accounts", JSON.stringify(updated));
-      }
-    } catch (e) {}
-  };
-
-  // Record an attempt and test execution result with genuine timestamp
-  const recordQuestionAttempt = ({ questionId, questionTitle, language, passed, statusText }) => {
-    if (!user?.email) return;
-
-    setUserProgress((prev) => {
-      const currentAttempted = Array.isArray(prev.attemptedQuestions) ? prev.attemptedQuestions : [];
-      const currentSolved = Array.isArray(prev.solvedQuestions) ? prev.solvedQuestions : [];
-      const currentActivity = Array.isArray(prev.activity) ? prev.activity : [];
-
-      // 1. Add to attempted questions if not already there
-      const attempted = currentAttempted.includes(questionId)
-        ? currentAttempted
-        : [...currentAttempted, questionId];
-
-      // 2. Add to solved questions only if genuinely passed
-      let solved = currentSolved;
-      if (passed && !currentSolved.includes(questionId)) {
-        solved = [...currentSolved, questionId];
-      }
-
-      // 3. Create real activity entry with authentic formatted timestamp
-      const now = new Date();
-      const realTimeFormatted = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      const realDateFormatted = now.toLocaleDateString([], { month: "short", day: "numeric" });
-      const displayTime = `${realDateFormatted}, ${realTimeFormatted}`;
-
-      const newActivity = {
-        id: "act-" + Date.now(),
-        questionId,
-        questionTitle: questionTitle || "Coding Challenge",
-        language: language || "Java",
-        passed: Boolean(passed),
-        timestamp: displayTime,
-        statusText: statusText || (passed ? "Accepted" : "Output Mismatch")
-      };
-
-      // Keep recent 15 activities
-      const updatedActivity = [newActivity, ...currentActivity.slice(0, 14)];
-
-      const updatedProgress = {
-        ...prev,
-        attemptedQuestions: attempted,
-        solvedQuestions: solved,
-        preferredLanguage: language || prev.preferredLanguage || "Java",
-        activity: updatedActivity
-      };
-
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: nextName,
+          roll_number: nextRoll,
+          semester: nextSem
+        })
+        .eq("id", user.id);
+      if (error) return { success: false, message: error.message };
+    } else {
       try {
-        localStorage.setItem(
-          `codeforge_progress_${user.email.toLowerCase()}`,
-          JSON.stringify(updatedProgress)
-        );
-      } catch (err) {
-        console.error("Failed saving progress:", err);
+        const savedAccounts = localStorage.getItem("codeforge_accounts");
+        if (savedAccounts) {
+          const accounts = JSON.parse(savedAccounts);
+          const updatedAcc = accounts.map((acc) =>
+            acc.email?.toLowerCase() === user.email?.toLowerCase()
+              ? { ...acc, name: nextName, rollNumber: nextRoll, semester: nextSem }
+              : acc
+          );
+          localStorage.setItem("codeforge_accounts", JSON.stringify(updatedAcc));
+        }
+      } catch {
+        // Ignore storage error
       }
+    }
 
-      return updatedProgress;
-    });
+    const updatedUser = { ...user, name: nextName, rollNumber: nextRoll, semester: nextSem };
+    setUser(updatedUser);
+    if (!isSupabaseConfigured) {
+      localStorage.setItem("codeforge_current_user", JSON.stringify(updatedUser));
+    }
+    return { success: true };
+  }, [user]);
+
+  const userProgress = {
+    attemptedQuestions: [...new Set(submissions.map((s) => s.questionId))],
+    solvedQuestions: [...new Set(submissions.filter((s) => s.passed).map((s) => s.questionId))],
+    preferredLanguage: user?.preferredLanguage || "Java",
+    activity: submissions.slice(0, 15).map((s) => ({
+      id: s.id,
+      questionId: s.questionId,
+      questionTitle: s.questionTitle || s.questionId,
+      language: s.language,
+      passed: s.passed,
+      statusText: s.status,
+      timestamp: new Date(s.createdAt).toLocaleString([], {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      })
+    }))
   };
 
-  // Reset user's progress
-  const resetUserProgress = () => {
-    if (!user?.email) return;
-    const cleanProgress = getCleanProgress();
-    setUserProgress(cleanProgress);
-    localStorage.setItem(`codeforge_progress_${user.email.toLowerCase()}`, JSON.stringify(cleanProgress));
-  };
+  const recordQuestionAttempt = useCallback(
+    async ({ questionId, questionTitle, language, passed, statusText, code = "", passedCount = 0, totalCount = 0, executionTimeMs = 0, results = [], persistedInSupabase = false }) => {
+      if (!user) return;
+      await recordSubmission(user.id, {
+        questionId,
+        questionTitle,
+        language,
+        submittedCode: code,
+        passed,
+        status: statusText || (passed ? "Accepted" : "Wrong Answer"),
+        passedCount,
+        totalCount,
+        executionTimeMs,
+        results,
+        persistedInSupabase
+      });
+    },
+    [user, recordSubmission]
+  );
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        authLoading,
+        isSupabaseConfigured,
+        backendMode: isSupabaseConfigured ? "supabase" : "local_preview",
         userProgress,
         login,
         signup,
         logout,
         updateProfile,
-        recordQuestionAttempt,
-        resetUserProgress,
-        defaultEmail: DEFAULT_ACCOUNT_EMAIL,
-        defaultPassword: DEFAULT_PASSWORD
+        recordQuestionAttempt
       }}
     >
       {children}
     </AuthContext.Provider>
   );
-};
-
-// Custom hook to consume AuthContext cleanly
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
 };

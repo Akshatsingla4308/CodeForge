@@ -1,14 +1,26 @@
 import React from "react";
-import { Navigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
 
-// Simple ProtectedRoute wrapper to guard private routes
 export const ProtectedRoute = ({ children }) => {
-  const { user } = useAuth();
+  const { user, authLoading } = useAuth();
+  const location = useLocation();
 
-  // If user is not authenticated, redirect directly to Sign In page
+  if (authLoading) {
+    return (
+      <div className="auth-page-container" role="status" aria-label="Checking session">
+        <div className="auth-card" style={{ textAlign: "center", padding: "2.5rem" }}>
+          <div className="spinner-ring" style={{ margin: "0 auto 1rem" }} />
+          <p style={{ color: "var(--text-muted)", fontSize: "0.92rem" }}>
+            Verifying your CodeForge session...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!user) {
-    return <Navigate to="/signin" replace />;
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   }
 
   return children;

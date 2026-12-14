@@ -89,7 +89,7 @@ export const SparklesCore = ({
         }
 
         animationFrameId = requestAnimationFrame(render);
-      } catch (err) {
+      } catch {
         cancelAnimationFrame(animationFrameId);
       }
     };

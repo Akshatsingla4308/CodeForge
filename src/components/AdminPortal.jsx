@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PlusCircle, Shield, Trash2, Check, ExternalLink, Lock, Unlock, AlertCircle } from "lucide-react";
+import { PlusCircle, Shield, Trash2, Check, ExternalLink, Lock, Unlock } from "lucide-react";
+import { useAuth } from "../hooks/useAuth";
 
 export const AdminPortal = ({
   questions = [],
@@ -11,8 +12,7 @@ export const AdminPortal = ({
   setIsAdminUnlocked
 }) => {
   const navigate = useNavigate();
-  const [enteredPass, setEnteredPass] = useState("");
-  const [passError, setPassError] = useState("");
+  const { user, isSupabaseConfigured } = useAuth();
 
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState("Java");
@@ -29,16 +29,9 @@ export const AdminPortal = ({
 }`);
   const [successMsg, setSuccessMsg] = useState("");
 
-  const handlePasswordSubmit = (e) => {
-    e.preventDefault();
-    if (enteredPass === "1234") {
-      setIsAdminUnlocked(true);
-      setPassError("");
-      setEnteredPass("");
-    } else {
-      setPassError("Incorrect password. Enter 1234 to unlock.");
-    }
-  };
+  const hasAdminAccess = isSupabaseConfigured
+    ? user?.role === "admin"
+    : Boolean(isAdminUnlocked);
 
   const handleLanguageChange = (e) => {
     const lang = e.target.value;
@@ -63,7 +56,6 @@ export const AdminPortal = ({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim() || !expectedOutput.trim()) {
-      alert("Please provide at least a title and expected output.");
       return;
     }
 
@@ -71,17 +63,31 @@ export const AdminPortal = ({
       id: "custom-" + Date.now(),
       title: title.trim(),
       language,
+      languageId: language.toLowerCase() === "c++" ? "cpp" : language.toLowerCase(),
+      topicId: language === "Java" ? "java-basic-io" : `${language.toLowerCase()}-basics`,
+      topicName: "Custom Challenge",
       difficulty,
+      marks: 5,
+      driverMode: "program",
       description: description.trim() || "Complete the solution to match the expected output.",
       inputFormat: inputFormat.trim() || "Standard input",
       outputFormat: outputFormat.trim() || "Standard output",
       sampleInput: sampleInput.trim() || "None",
       expectedOutput: expectedOutput.trim(),
+      sampleOutput: expectedOutput.trim(),
+      publicTestCases: [
+        {
+          id: "custom-pub-" + Date.now(),
+          stdin: sampleInput.trim() === "None" ? "" : sampleInput.trim(),
+          displayInput: sampleInput.trim() || "None",
+          expectedOutput: expectedOutput.trim()
+        }
+      ],
       starterCode: starterCode.trim()
     };
 
     onAddQuestion(newQuestion);
-    setSuccessMsg(`Question "${title}" added successfully!`);
+    setSuccessMsg(`Question "${title}" added for preview!`);
 
     setTitle("");
     setDescription("");
@@ -95,10 +101,10 @@ export const AdminPortal = ({
     }, 3500);
   };
 
-  if (!isAdminUnlocked) {
+  if (!hasAdminAccess) {
     return (
       <div className="admin-wrapper" style={{ display: "flex", justifyContent: "center", paddingTop: "4rem" }}>
-        <div className="modal-card" style={{ maxWidth: "420px", margin: "0 auto" }}>
+        <div className="modal-card" style={{ maxWidth: "460px", margin: "0 auto" }}>
           <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
             <div
               className="logo-badge"
@@ -106,53 +112,27 @@ export const AdminPortal = ({
             >
               <Lock size={24} />
             </div>
-            <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#fff" }}>Admin Authentication</h2>
-            <p style={{ color: "var(--text-muted)", fontSize: "0.88rem", marginTop: "0.4rem" }}>
-              Enter administrator passcode to access problem creation.
+            <h1 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#fff" }}>
+              {isSupabaseConfigured ? "Administrator Role Required" : "Local Authoring Preview"}
+            </h1>
+            <p style={{ color: "var(--text-muted)", fontSize: "0.88rem", marginTop: "0.5rem", lineHeight: 1.5 }}>
+              {isSupabaseConfigured
+                ? "Database problem publishing is restricted by PostgreSQL Row Level Security to accounts with profiles.role = 'admin'."
+                : "In Local Evaluation Preview mode, you can test local problem creation without affecting the Supabase database."}
             </p>
           </div>
 
-          <form onSubmit={handlePasswordSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            <div className="form-group">
-              <label className="form-label">Admin Passcode</label>
-              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                <input
-                  type="password"
-                  className="form-input"
-                  style={{ width: "100%", paddingLeft: "2.25rem" }}
-                  placeholder="Enter passcode"
-                  value={enteredPass}
-                  onChange={(e) => {
-                    setEnteredPass(e.target.value);
-                    setPassError("");
-                  }}
-                  autoFocus
-                  required
-                />
-                <Lock size={15} style={{ position: "absolute", left: "0.75rem", color: "var(--text-dim)" }} />
-              </div>
-            </div>
-
-            {passError && (
-              <div
-                style={{
-                  color: "var(--red)",
-                  fontSize: "0.82rem",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.35rem"
-                }}
-              >
-                <AlertCircle size={14} />
-                {passError}
-              </div>
-            )}
-
-            <button type="submit" className="btn-primary" style={{ width: "100%", marginTop: "0.5rem" }}>
+          {!isSupabaseConfigured && (
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ width: "100%" }}
+              onClick={() => setIsAdminUnlocked(true)}
+            >
               <Unlock size={16} />
-              Unlock Portal
+              Open Local Problem Authoring
             </button>
-          </form>
+          )}
         </div>
       </div>
     );
@@ -166,24 +146,29 @@ export const AdminPortal = ({
             Admin Management Portal
           </h1>
           <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginTop: "0.25rem" }}>
-            Create and manage coding challenges for Java, Python, C, and C++.
+            Create and manage coding challenges across supported runtimes.
           </p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <div className="user-tag" style={{ border: "1px solid var(--orange-border)" }}>
             <Shield size={14} color="#ff6a00" />
-            <span style={{ color: "var(--orange-400)" }}>Admin Authenticated</span>
+            <span style={{ color: "var(--orange-400)" }}>
+              {isSupabaseConfigured ? "Admin Role Verified" : "Local Preview Mode"}
+            </span>
           </div>
 
-          <button
-            className="btn-secondary"
-            onClick={() => setIsAdminUnlocked(false)}
-            style={{ padding: "0.45rem 0.85rem", fontSize: "0.85rem" }}
-          >
-            <Lock size={14} />
-            Lock Portal
-          </button>
+          {!isSupabaseConfigured && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setIsAdminUnlocked(false)}
+              style={{ padding: "0.45rem 0.85rem", fontSize: "0.85rem" }}
+            >
+              <Lock size={14} />
+              Lock Portal
+            </button>
+          )}
         </div>
       </div>
 
@@ -341,12 +326,13 @@ export const AdminPortal = ({
 
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <button
+                  type="button"
                   className="btn-secondary"
                   onClick={() => {
                     if (typeof onSelectQuestion === "function") {
                       onSelectQuestion(q);
                     }
-                    navigate(`/practice?qid=${q.id}`);
+                    navigate(`/problem/${q.id}`);
                   }}
                   style={{ padding: "0.45rem 0.85rem", fontSize: "0.85rem" }}
                 >
@@ -354,12 +340,13 @@ export const AdminPortal = ({
                   Test in Workspace
                 </button>
 
-                {questions.length > 1 && (
+                {q.id.startsWith("custom-") && (
                   <button
+                    type="button"
                     className="btn-secondary"
                     onClick={() => onDeleteQuestion(q.id)}
                     style={{ padding: "0.45rem 0.65rem", color: "var(--red)" }}
-                    title="Delete Question"
+                    title="Delete Custom Question"
                   >
                     <Trash2 size={15} />
                   </button>

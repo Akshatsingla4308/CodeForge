@@ -1,46 +1,65 @@
 import React, { useState } from "react";
-import { Link, useNavigate, Navigate } from "react-router-dom";
-import { Terminal, Lock, Mail, AlertCircle, ArrowRight } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { Link, useNavigate, Navigate, useLocation } from "react-router-dom";
+import { Terminal, Lock, Mail, AlertCircle, ArrowRight, Database } from "lucide-react";
+import { useAuth } from "../hooks/useAuth";
+import { useAppStore } from "../store/useAppStore";
 
 export const SignIn = () => {
   const navigate = useNavigate();
-  const { user, login, defaultEmail, defaultPassword } = useAuth();
+  const location = useLocation();
+  const { user, login, isSupabaseConfigured } = useAuth();
+  const addToast = useAppStore((s) => s.addToast);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // If already authenticated, redirect directly to dashboard
+  const redirectTo = location.state?.from || "/dashboard";
+
   if (user) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
-  const handleSubmit = (e) => {
+  const validate = () => {
+    const errs = {};
+    if (!email.trim()) errs.email = "Email address is required.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errs.email = "Enter a valid email address.";
+    }
+    if (!password) errs.password = "Password is required.";
+    else if (password.length < 6) errs.password = "Password must be at least 6 characters.";
+    return errs;
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage("");
-
-    if (!email.trim() || !password.trim()) {
-      setErrorMessage("Please enter both email and password.");
+    const errs = validate();
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
       return;
     }
 
+    setFieldErrors({});
     setIsSubmitting(true);
-    const result = login(email, password);
-    setIsSubmitting(false);
-
-    if (result.success) {
-      navigate("/dashboard");
-    } else {
-      setErrorMessage(result.message || "Invalid credentials.");
+    try {
+      const result = await login(email, password);
+      if (result.success) {
+        addToast("Signed in to CodeForge successfully", "success");
+        navigate(redirectTo, { replace: true });
+      } else {
+        setErrorMessage(result.message || "Invalid credentials.");
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="auth-page-container">
       <div className="auth-card">
-        {/* Brand Header */}
         <div className="auth-header">
           <Link to="/" className="nav-brand" style={{ justifyContent: "center", marginBottom: "1.25rem" }}>
             <div className="logo-badge">
@@ -52,44 +71,59 @@ export const SignIn = () => {
           </Link>
           <h1 className="auth-title">Sign In</h1>
           <p className="auth-subtitle">
-            Enter your credentials to access your workspace and problem library.
+            Access your Chitkara-style Java workspace, progress dashboard, and practice tests.
           </p>
         </div>
 
-        {/* Error Feedback */}
+        {!isSupabaseConfigured && (
+          <div className="demo-credentials-banner" role="note">
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "var(--orange-400)", fontWeight: 700, fontSize: "0.8rem", marginBottom: "0.25rem" }}>
+              <Database size={14} />
+              <span>Local Evaluation Preview Mode</span>
+            </div>
+            <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", lineHeight: 1.45 }}>
+              Supabase credentials are not configured in <code>.env</code>. Create a student account via{" "}
+              <Link to="/register" className="auth-accent-link">Register</Link> or connect Supabase to sign in with cloud Auth.
+            </p>
+          </div>
+        )}
+
         {errorMessage && (
-          <div className="auth-error-alert">
+          <div className="auth-error-alert" role="alert">
             <AlertCircle size={16} />
             <span>{errorMessage}</span>
           </div>
         )}
 
-        {/* Sign In Form */}
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form onSubmit={handleSubmit} className="auth-form" noValidate>
           <div className="form-group">
-            <label className="form-label">Email Address</label>
+            <label htmlFor="login-email" className="form-label">Email Address</label>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <input
+                id="login-email"
                 type="email"
                 className="form-input"
                 style={{ width: "100%", paddingLeft: "2.5rem" }}
-                placeholder="name@example.com"
+                placeholder="student@chitkara.edu.in"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setErrorMessage("");
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: "" }));
                 }}
                 autoComplete="email"
                 required
               />
               <Mail size={16} style={{ position: "absolute", left: "0.85rem", color: "var(--text-dim)" }} />
             </div>
+            {fieldErrors.email && <span className="field-error-text">{fieldErrors.email}</span>}
           </div>
 
           <div className="form-group">
-            <label className="form-label">Password</label>
+            <label htmlFor="login-password" className="form-label">Password</label>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <input
+                id="login-password"
                 type="password"
                 className="form-input"
                 style={{ width: "100%", paddingLeft: "2.5rem" }}
@@ -98,12 +132,14 @@ export const SignIn = () => {
                 onChange={(e) => {
                   setPassword(e.target.value);
                   setErrorMessage("");
+                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: "" }));
                 }}
                 autoComplete="current-password"
                 required
               />
               <Lock size={16} style={{ position: "absolute", left: "0.85rem", color: "var(--text-dim)" }} />
             </div>
+            {fieldErrors.password && <span className="field-error-text">{fieldErrors.password}</span>}
           </div>
 
           <button
@@ -112,21 +148,15 @@ export const SignIn = () => {
             style={{ width: "100%", padding: "0.75rem", marginTop: "0.5rem" }}
             disabled={isSubmitting}
           >
-            <span>Sign In</span>
+            <span>{isSubmitting ? "Signing In..." : "Sign In"}</span>
             <ArrowRight size={16} />
           </button>
         </form>
 
-        {/* Subtle evaluation credentials hint */}
-        <div className="auth-eval-note">
-          <span>Demonstration account:</span> <code>{defaultEmail}</code> / <code>{defaultPassword}</code>
-        </div>
-
-        {/* Link to Sign Up */}
         <div className="auth-footer-link">
           Don't have an account?{" "}
-          <Link to="/signup" className="auth-accent-link">
-            Sign Up
+          <Link to="/register" className="auth-accent-link">
+            Register
           </Link>
         </div>
       </div>

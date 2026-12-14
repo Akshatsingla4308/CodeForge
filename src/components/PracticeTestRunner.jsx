@@ -18,6 +18,9 @@ import { CodeEditorPanel } from "./CodeEditorPanel";
 import { TestCaseResultsPanel } from "./TestCaseResultsPanel";
 import { ConfirmModal } from "./ui/ConfirmModal";
 import { FormattedInlineText } from "../utils/formatText";
+import { Select } from "./ui/Input";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
 
 function formatClock(totalSeconds) {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -237,7 +240,7 @@ const PracticeTestRunnerInner = ({
         <div className="cf-panel cf-test-intro-card">
           <div className="cf-test-card-top">
             <span className="cf-test-mode-label">{test.modeLabel}</span>
-            <span className="badge badge-lang">{test.totalMarks} Total Marks</span>
+            <Badge tone="lang">{test.totalMarks} Total Marks</Badge>
           </div>
 
           <h1 className="cf-test-intro-title">{test.title}</h1>
@@ -272,9 +275,10 @@ const PracticeTestRunnerInner = ({
               <label htmlFor="timer-config" className="form-label" style={{ marginBottom: 0 }}>
                 Duration
               </label>
-              <select
+              <Select
                 id="timer-config"
-                className="form-select cf-filter-select"
+                size="sm"
+                className="cf-filter-select"
                 value={configuredMinutes}
                 onChange={(e) => {
                   const mins = Number(e.target.value);
@@ -287,20 +291,20 @@ const PracticeTestRunnerInner = ({
                 <option value={35}>35 minutes</option>
                 <option value={45}>45 minutes</option>
                 <option value={60}>60 minutes</option>
-              </select>
+              </Select>
             </div>
 
-            <button
-              type="button"
-              className="btn-primary cf-btn-lg"
+            <Button
+              variant="primary"
+              size="lg"
               onClick={() => {
                 setRemainingSeconds(configuredMinutes * 60);
                 setHasStarted(true);
               }}
             >
-              <Play size={15} />
+              <Play size={15} aria-hidden="true" />
               <span>Start Practice Test</span>
-            </button>
+            </Button>
           </div>
         </div>
       </div>

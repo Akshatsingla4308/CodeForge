@@ -5,6 +5,8 @@ import { useAuth } from "../hooks/useAuth";
 import { initialQuestions } from "../data/publicQuestions";
 import { LANGUAGES, TOPICS } from "../data/curriculum";
 import { LanguageLogo } from "./ui/LanguageLogo";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
 
 const PREVIEW_TABS = [
   {
@@ -94,22 +96,22 @@ export const LandingPage = ({ questions = [] }) => {
           </p>
 
           <div className="hero-actions">
-            <button
-              type="button"
-              className="btn-primary cf-btn-lg"
+            <Button
+              variant="primary"
+              size="lg"
               onClick={() => navigate(user ? "/practice" : "/register")}
             >
               <span>Start Practicing</span>
               <ArrowRight size={15} />
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              className="btn-secondary cf-btn-lg"
+            <Button
+              variant="secondary"
+              size="lg"
               onClick={() => navigate(user ? "/tests" : "/problems")}
             >
               {user ? "Practice Tests" : "Browse Problems"}
-            </button>
+            </Button>
           </div>
 
           <div className="hero-lang-strip" aria-label="Supported languages">
@@ -151,7 +153,7 @@ export const LandingPage = ({ questions = [] }) => {
             </div>
 
             <span className="hero-preview-tag" aria-label="Interactive Preview">
-              <span className="hide-sm">Interactive </span>Preview
+              <span className="hide-sm">Interactive{" "}</span>Preview
             </span>
           </div>
 
@@ -159,7 +161,7 @@ export const LandingPage = ({ questions = [] }) => {
             {/* Problem Statement Pane */}
             <div className="hero-ide-left-pane">
               <div className="hero-ide-meta-row">
-                <span className="badge badge-medium">Medium</span>
+                <Badge tone="medium">Medium</Badge>
                 <span className="hero-ide-topic">ArrayList</span>
               </div>
 
@@ -210,7 +212,7 @@ export const LandingPage = ({ questions = [] }) => {
         <div className="landing-pillars">
           <div className="landing-pillar">
             <span className="landing-pillar-num">01</span>
-            <h3>Structured curriculum</h3>
+            <h3>Structured learning path</h3>
             <p>
               Progress step by step from fundamentals and OOP to collections, data structures, and
               algorithms across five languages.

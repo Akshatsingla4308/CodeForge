@@ -1,5 +1,7 @@
-import React, { useEffect } from "react";
-import { AlertTriangle, X } from "lucide-react";
+import React from "react";
+import { AlertTriangle } from "lucide-react";
+import { Dialog } from "./Dialog";
+import { Button } from "./Button";
 
 export const ConfirmModal = ({
   isOpen,
@@ -12,67 +14,39 @@ export const ConfirmModal = ({
   onConfirm,
   onCancel
 }) => {
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKey = (e) => {
-      if (e.key === "Escape" && !isBusy) onCancel?.();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [isOpen, isBusy, onCancel]);
-
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-modal-title"
-      onClick={() => !isBusy && onCancel?.()}
+    <Dialog
+      isOpen={isOpen}
+      onClose={isBusy ? undefined : onCancel}
+      disableBackdropClose={isBusy}
+      maxWidth="440px"
+      title={
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.65rem" }}>
+          <span className={`cf-dialog-icon ${variant === "danger" ? "is-danger" : ""}`}>
+            <AlertTriangle size={16} aria-hidden="true" />
+          </span>
+          <span>{title}</span>
+        </span>
+      }
     >
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
-            <div className={`cf-dialog-icon ${variant === "danger" ? "is-danger" : ""}`}>
-              <AlertTriangle size={16} aria-hidden="true" />
-            </div>
-            <h2 id="confirm-modal-title" className="modal-title">
-              {title}
-            </h2>
-          </div>
-          <button
-            type="button"
-            className="modal-close-btn"
-            onClick={onCancel}
-            disabled={isBusy}
-            aria-label="Close confirmation dialog"
-          >
-            <X size={17} />
-          </button>
-        </div>
+      <p className="cf-dialog-message">{message}</p>
 
-        <p className="cf-dialog-message">{message}</p>
-
-        <div className="cf-dialog-actions">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={onCancel}
-            disabled={isBusy}
-          >
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
-            className={variant === "danger" ? "btn-danger" : "btn-primary"}
-            onClick={onConfirm}
-            disabled={isBusy}
-          >
-            {isBusy ? "Processing..." : confirmLabel}
-          </button>
-        </div>
+      <div className="cf-dialog-actions">
+        <Button
+          variant="secondary"
+          onClick={onCancel}
+          disabled={isBusy}
+        >
+          {cancelLabel}
+        </Button>
+        <Button
+          variant={variant === "danger" ? "danger" : "primary"}
+          onClick={onConfirm}
+          loading={isBusy}
+        >
+          {isBusy ? "Processing..." : confirmLabel}
+        </Button>
       </div>
-    </div>
+    </Dialog>
   );
 };

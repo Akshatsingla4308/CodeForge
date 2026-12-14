@@ -5,6 +5,10 @@ import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
 import { EmptyState } from "./ui/EmptyState";
 import { FormattedInlineText } from "../utils/formatText";
+import { Input } from "./ui/Input";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
+import { Card } from "./ui/Card";
 
 export const BookmarksPage = ({ questions = [] }) => {
   const navigate = useNavigate();
@@ -43,23 +47,15 @@ export const BookmarksPage = ({ questions = [] }) => {
           {enriched.map(({ question, note, createdAt }) => {
             const isEditing = editingId === question.id;
             return (
-              <div key={question.id} className="problem-expanded-card">
+              <Card key={question.id} as="article" className="problem-expanded-card">
                 <div className="problem-card-top-row">
                   <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
                     <h2 className="problem-card-title">{question.title}</h2>
-                    <span className="badge badge-lang">{question.language}</span>
-                    <span className="badge badge-soon">{question.topicName}</span>
-                    <span
-                      className={`badge ${
-                        question.difficulty === "Easy"
-                          ? "badge-easy"
-                          : question.difficulty === "Medium"
-                          ? "badge-medium"
-                          : "badge-hard"
-                      }`}
-                    >
+                    <Badge tone="lang">{question.language}</Badge>
+                    <Badge>{question.topicName}</Badge>
+                    <Badge tone={String(question.difficulty || "easy").toLowerCase()}>
                       {question.difficulty}
-                    </span>
+                    </Badge>
                   </div>
 
                   <span style={{ fontSize: "0.76rem", color: "var(--text-dim)" }}>
@@ -73,32 +69,31 @@ export const BookmarksPage = ({ questions = [] }) => {
 
                 {isEditing ? (
                   <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
-                    <input
+                    <Input
                       type="text"
-                      className="form-input cf-input-control"
-                      style={{ flex: 1, minWidth: "220px" }}
+                      wrapperClassName="cf-bm-note-field"
                       placeholder="Add revision note (e.g. Watch out for negative numbers)..."
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}
                     />
-                    <button
-                      type="button"
-                      className="btn-primary cf-btn-sm"
+                    <Button
+                      variant="primary"
+                      size="sm"
                       onClick={async () => {
                         await updateBookmarkNote(user?.id, question.id, noteDraft);
                         setEditingId(null);
                       }}
                     >
-                      <Check size={13} /> Save Note
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary cf-btn-sm"
+                      <Check size={13} aria-hidden="true" /> Save Note
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => setEditingId(null)}
                       aria-label="Cancel editing note"
                     >
-                      <X size={13} />
-                    </button>
+                      <X size={13} aria-hidden="true" />
+                    </Button>
                   </div>
                 ) : (
                   <div className="cf-bookmark-note-bar">
@@ -120,24 +115,24 @@ export const BookmarksPage = ({ questions = [] }) => {
                 )}
 
                 <div className="problem-card-action-bar">
-                  <button
-                    type="button"
-                    className="btn-ghost cf-btn-sm"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => user?.id && toggleBookmark(user.id, question.id)}
                     style={{ color: "#f87171" }}
                   >
-                    <Trash2 size={13} /> Remove Bookmark
-                  </button>
+                    <Trash2 size={13} aria-hidden="true" /> Remove Bookmark
+                  </Button>
 
-                  <button
-                    type="button"
-                    className="btn-secondary cf-btn-sm"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => navigate(`/problem/${question.id}`)}
                   >
-                    <Play size={12} /> Solve Problem
-                  </button>
+                    <Play size={12} aria-hidden="true" /> Solve Problem
+                  </Button>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>

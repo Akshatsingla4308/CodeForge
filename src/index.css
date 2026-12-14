@@ -782,6 +782,7 @@ select {
   border-radius: var(--radius-md);
   color: var(--text-main);
   font-size: 0.86rem;
+  font-weight: 400;
   transition: border-color 0.15s ease;
 }
 
@@ -789,6 +790,15 @@ select {
 .form-select {
   height: 40px;
   padding: 0 0.78rem;
+  line-height: 1.4;
+}
+
+.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 2.2rem;
+  cursor: pointer;
 }
 
 .form-textarea {
@@ -846,36 +856,87 @@ select {
   width: 100%;
 }
 
-.cf-input-control.has-left-icon {
+.cf-input-control.has-left-icon,
+.cf-select-control.has-left-icon {
   padding-left: 2.35rem;
 }
 
 .cf-input-control.has-right-btn {
-  padding-right: 2.4rem;
+  padding-right: 2.6rem;
 }
 
 .cf-input-icon {
   position: absolute;
   left: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--text-dim);
   pointer-events: none;
+  z-index: 1;
 }
 
 .cf-input-eye-btn {
   position: absolute;
-  right: 0.45rem;
-  width: 28px;
-  height: 28px;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--text-dim);
+  cursor: pointer;
+}
+
+.cf-input-eye-btn svg {
+  pointer-events: none;
 }
 
 .cf-input-eye-btn:hover {
   color: var(--text-main);
   background: var(--bg-card);
+}
+
+.cf-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.cf-select-wrap.is-sm {
+  width: auto;
+}
+
+.cf-select-wrap.is-sm .cf-input-icon {
+  left: 0.6rem;
+}
+
+.cf-select-wrap.is-sm .form-select {
+  height: 32px;
+  font-size: 0.79rem;
+  padding: 0 1.9rem 0 0.65rem;
+}
+
+.cf-select-wrap.is-sm .cf-select-control.has-left-icon {
+  padding-left: 1.95rem;
+}
+
+.cf-select-chevron {
+  position: absolute;
+  right: 0.68rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cf-select-wrap.is-sm .cf-select-chevron {
+  right: 0.55rem;
 }
 
 .cf-select-control {
@@ -2303,8 +2364,32 @@ select {
 
 .languages-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.9rem;
+}
+
+.languages-grid > .language-card:nth-child(1),
+.languages-grid > .language-card:nth-child(2) {
+  grid-column: span 3;
+}
+
+.languages-grid > .language-card:nth-child(n + 3) {
+  grid-column: span 2;
+}
+
+@media (max-width: 960px) {
+  .languages-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .languages-grid > .language-card:nth-child(n) {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 620px) {
+  .languages-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .language-card {
@@ -3046,10 +3131,17 @@ select {
   background: var(--bg-card);
 }
 
+.cf-select-wrap.is-sm .form-select.cf-editor-lang-select,
 .cf-editor-lang-select {
-  height: 24px;
-  padding: 0 0.45rem;
+  height: 26px;
+  padding: 0 1.65rem 0 0.55rem;
   font-size: 0.75rem;
+  border-radius: 5px;
+}
+
+.cf-bm-note-field {
+  flex: 1;
+  min-width: 220px;
 }
 
 .cf-locked-toggle {
@@ -3134,9 +3226,15 @@ select {
   position: relative;
 }
 
-.monaco-editor .inputarea {
+.monaco-container textarea:not(.code-textarea),
+.monaco-editor .inputarea,
+.monaco-editor .ime-text-area {
   background: transparent !important;
   color: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  resize: none !important;
+  box-shadow: none !important;
 }
 
 .code-textarea {
@@ -4262,6 +4360,18 @@ select {
   box-shadow: var(--shadow-pop);
 }
 
+.cf-radix-dialog-content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 121;
+  width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  outline: none;
+}
+
 .modal-header {
   display: flex;
   align-items: flex-start;
@@ -4473,6 +4583,11 @@ select {
 .hide-sm {
   display: inline-flex;
   align-items: center;
+}
+
+.hero-preview-tag .hide-sm {
+  display: inline;
+  margin-right: 0.28em;
 }
 
 .show-sm-only {

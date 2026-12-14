@@ -70,18 +70,18 @@ export const LanguageLogo = ({ id, size = 24 }) => {
           stroke="#659AD2"
           strokeWidth="1.2"
         />
-        <text
-          x="16"
-          y="19"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="9.2"
-          fontWeight="700"
-          fontFamily="'Inter', sans-serif"
-          letterSpacing="-0.4"
-        >
-          C++
-        </text>
+        <path
+          d="M15.6 12.1a4.8 4.8 0 1 0 0 7.8"
+          stroke="#FFFFFF"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
+        <path
+          d="M18.6 16h3.4M20.3 14.3v3.4M23.2 16h3.2M24.8 14.4v3.2"
+          stroke="#FFFFFF"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
@@ -95,17 +95,12 @@ export const LanguageLogo = ({ id, size = 24 }) => {
           stroke="#7986CB"
           strokeWidth="1.2"
         />
-        <text
-          x="16"
-          y="19.5"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="12"
-          fontWeight="700"
-          fontFamily="'Inter', sans-serif"
-        >
-          C
-        </text>
+        <path
+          d="M19.8 11.7a5.6 5.6 0 1 0 0 8.6"
+          stroke="#FFFFFF"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
@@ -113,18 +108,20 @@ export const LanguageLogo = ({ id, size = 24 }) => {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <rect x="4" y="4" width="24" height="24" rx="5" fill="#F7DF1E" />
-      <text
-        x="23.5"
-        y="24"
-        textAnchor="end"
-        fill="#09090b"
-        fontSize="12"
-        fontWeight="800"
-        fontFamily="'Inter', sans-serif"
-        letterSpacing="-0.5"
-      >
-        JS
-      </text>
+      <path
+        d="M14.5 14.5v6.8c0 1.7-.9 2.6-2.4 2.6-.9 0-1.6-.4-2.1-1"
+        stroke="#09090B"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M22.8 15.6c-.4-.7-1.1-1.1-2.1-1.1-1.3 0-2.1.6-2.1 1.6 0 1 .7 1.4 2 1.8l.7.2c1.2.4 1.8.9 1.8 2.1 0 1.3-1 2.2-2.6 2.2-1.2 0-2.1-.4-2.7-1.2"
+        stroke="#09090B"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 };

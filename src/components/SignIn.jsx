@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Link, useNavigate, Navigate, useLocation } from "react-router-dom";
 import { Lock, Mail, AlertCircle, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
-import { useAppStore } from "../store/useAppStore";
 import { Input } from "./ui/Input";
 import { Button } from "./ui/Button";
 
@@ -10,7 +9,6 @@ export const SignIn = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, login } = useAuth();
-  const addToast = useAppStore((s) => s.addToast);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,7 +47,6 @@ export const SignIn = () => {
     try {
       const result = await login(email, password);
       if (result.success) {
-        addToast("Welcome back to CodeForge", "success");
         navigate(redirectTo, { replace: true });
       } else {
         setErrorMessage(result.message || "Invalid email or password.");

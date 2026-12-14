@@ -5,6 +5,8 @@ import { EmptyState } from "./ui/EmptyState";
 import { AnimatedTabs } from "./ui/AnimatedTabs";
 import { SubmissionTable } from "./ui/SubmissionTable";
 import { Dialog } from "./ui/Dialog";
+import { Select } from "./ui/Input";
+import { Button } from "./ui/Button";
 
 const PAGE_SIZE = 12;
 
@@ -73,9 +75,10 @@ export const SubmissionsPage = ({ questions = [] }) => {
             }}
           />
 
-          <select
+          <Select
+            size="sm"
             aria-label="Filter submissions by language"
-            className="form-select cf-filter-select"
+            className="cf-filter-select"
             value={langFilter}
             onChange={(e) => {
               setLangFilter(e.target.value);
@@ -88,7 +91,7 @@ export const SubmissionsPage = ({ questions = [] }) => {
             <option value="C++">C++</option>
             <option value="C">C</option>
             <option value="JavaScript">JavaScript</option>
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -108,25 +111,25 @@ export const SubmissionsPage = ({ questions = [] }) => {
 
       {totalPages > 1 && (
         <div className="pagination-bar">
-          <button
-            type="button"
-            className="btn-secondary cf-btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={safePage === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            <ChevronLeft size={14} /> Previous
-          </button>
+            <ChevronLeft size={14} aria-hidden="true" /> Previous
+          </Button>
           <span style={{ fontSize: "0.84rem", color: "var(--text-muted)" }}>
             Page {safePage} of {totalPages}
           </span>
-          <button
-            type="button"
-            className="btn-secondary cf-btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={safePage === totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
-            Next <ChevronRight size={14} />
-          </button>
+            Next <ChevronRight size={14} aria-hidden="true" />
+          </Button>
         </div>
       )}
 

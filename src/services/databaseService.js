@@ -139,8 +139,7 @@ function mapLanguageRow(row) {
     isActive: row.is_active,
     sortOrder: row.sort_order,
     fileExtension: local?.fileExtension || "Main.java",
-    monacoLang: local?.monacoLang || row.id,
-    priority: local?.priority || "Track"
+    monacoLang: local?.monacoLang || row.id
   };
 }
 

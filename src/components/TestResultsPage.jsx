@@ -5,6 +5,7 @@ import { useAppStore } from "../store/useAppStore";
 import { getPracticeTestById } from "../data/practiceTests";
 import { PerformanceGauge } from "./ui/PerformanceGauge";
 import { AnimatedCounter } from "./ui/AnimatedCounter";
+import { Badge } from "./ui/Badge";
 
 export const TestResultsPage = () => {
   const { attemptId } = useParams();
@@ -115,23 +116,23 @@ export const TestResultsPage = () => {
               <div className="cf-result-row-head">
                 <div className="cf-result-row-title">
                   <span className="problem-index">Q{idx + 1}</span>
-                  <span className="badge badge-lang">
+                  <Badge tone="lang">
                     {qr.questionType === "mcq" ? "MCQ" : "Coding"}
-                  </span>
+                  </Badge>
                   <strong>{qr.questionType === "mcq" ? qr.prompt : qr.title}</strong>
                 </div>
 
-                <span
-                  className={`badge ${
+                <Badge
+                  tone={
                     qr.awardedMarks === qr.maxMarks
-                      ? "badge-easy"
+                      ? "easy"
                       : qr.awardedMarks > 0
-                      ? "badge-medium"
-                      : "badge-hard"
-                  }`}
+                      ? "medium"
+                      : "hard"
+                  }
                 >
                   {qr.awardedMarks} / {qr.maxMarks} Marks
-                </span>
+                </Badge>
               </div>
 
               {qr.questionType === "mcq" ? (

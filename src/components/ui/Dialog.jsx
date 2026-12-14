@@ -1,4 +1,5 @@
-import React, { useEffect, useId } from "react";
+import React, { useId } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 export const Dialog = ({
@@ -10,57 +11,59 @@ export const Dialog = ({
   disableBackdropClose = false,
   children
 }) => {
-  const titleId = useId();
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === "Escape" && !disableBackdropClose) {
-        onClose?.();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, disableBackdropClose, onClose]);
-
-  if (!isOpen) return null;
+  const descId = useId();
 
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onClick={() => !disableBackdropClose && onClose?.()}
+    <DialogPrimitive.Root
+      open={Boolean(isOpen)}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !disableBackdropClose) {
+          onClose?.();
+        }
+      }}
     >
-      <div
-        className="modal-card"
-        style={{ maxWidth }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-header">
-          <div>
-            <h2 id={titleId} className="modal-title">
-              {title}
-            </h2>
-            {description && (
-              <p className="cf-dialog-desc">{description}</p>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="modal-backdrop" />
+        <DialogPrimitive.Content
+          className="modal-card cf-radix-dialog-content"
+          style={{ maxWidth }}
+          aria-describedby={description ? descId : undefined}
+          onEscapeKeyDown={(e) => {
+            if (disableBackdropClose) e.preventDefault();
+          }}
+          onInteractOutside={(e) => {
+            if (disableBackdropClose) e.preventDefault();
+          }}
+        >
+          <div className="modal-header">
+            <div>
+              <DialogPrimitive.Title className="modal-title">
+                {title}
+              </DialogPrimitive.Title>
+              {description && (
+                <DialogPrimitive.Description id={descId} className="cf-dialog-desc">
+                  {description}
+                </DialogPrimitive.Description>
+              )}
+            </div>
+
+            {onClose && (
+              <DialogPrimitive.Close asChild>
+                <button
+                  type="button"
+                  className="modal-close-btn"
+                  onClick={onClose}
+                  disabled={disableBackdropClose}
+                  aria-label="Close dialog"
+                >
+                  <X size={17} aria-hidden="true" />
+                </button>
+              </DialogPrimitive.Close>
             )}
           </div>
-          {onClose && (
-            <button
-              type="button"
-              className="modal-close-btn"
-              onClick={onClose}
-              disabled={disableBackdropClose}
-              aria-label="Close dialog"
-            >
-              <X size={17} />
-            </button>
-          )}
-        </div>
-        {children}
-      </div>
-    </div>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 };

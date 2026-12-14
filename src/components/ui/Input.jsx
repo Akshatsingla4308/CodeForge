@@ -1,5 +1,5 @@
 import React, { useId, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 
 export const Input = ({
   id,
@@ -46,17 +46,19 @@ export const Input = ({
           <button
             type="button"
             className="cf-input-eye-btn"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? "Hide characters" : "Show characters"}
+            aria-pressed={visible}
             title={visible ? "Hide password" : "Show password"}
           >
-            {visible ? <EyeOff size={15} /> : <Eye size={15} />}
+            {visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
           </button>
         )}
       </div>
       {hint && !error && <span className="cf-field-hint">{hint}</span>}
       {error && (
-        <span id={errorId} role="alert" className="field-error-text">
+        <span id={errorId} className="field-error-text" role="alert">
           {error}
         </span>
       )}
@@ -68,6 +70,8 @@ export const Select = ({
   id,
   label,
   error = "",
+  icon: Icon = null,
+  size = "md",
   className = "",
   wrapperClassName = "",
   children,
@@ -76,6 +80,35 @@ export const Select = ({
   const autoId = useId();
   const selectId = id || autoId;
   const errorId = `${selectId}-error`;
+  const isSmall = size === "sm";
+
+  const control = (
+    <div className={`cf-select-wrap ${isSmall ? "is-sm" : ""} ${!label ? wrapperClassName : ""}`.trim()}>
+      {Icon && (
+        <Icon size={isSmall ? 13 : 15} className="cf-input-icon" aria-hidden="true" />
+      )}
+      <select
+        id={selectId}
+        aria-invalid={Boolean(error) || undefined}
+        aria-describedby={error ? errorId : undefined}
+        className={`form-select cf-select-control ${Icon ? "has-left-icon" : ""} ${
+          error ? "is-invalid" : ""
+        } ${className}`.trim()}
+        {...rest}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        size={isSmall ? 13 : 15}
+        className="cf-select-chevron"
+        aria-hidden="true"
+      />
+    </div>
+  );
+
+  if (!label && !error) {
+    return control;
+  }
 
   return (
     <div className={`form-group ${wrapperClassName}`.trim()}>
@@ -84,17 +117,9 @@ export const Select = ({
           {label}
         </label>
       )}
-      <select
-        id={selectId}
-        aria-invalid={Boolean(error) || undefined}
-        aria-describedby={error ? errorId : undefined}
-        className={`form-select cf-select-control ${error ? "is-invalid" : ""} ${className}`.trim()}
-        {...rest}
-      >
-        {children}
-      </select>
+      {control}
       {error && (
-        <span id={errorId} role="alert" className="field-error-text">
+        <span id={errorId} className="field-error-text" role="alert">
           {error}
         </span>
       )}

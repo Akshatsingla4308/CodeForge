@@ -10,6 +10,8 @@ import {
 import { PRACTICE_TESTS } from "../data/practiceTests";
 import { useAppStore } from "../store/useAppStore";
 import { AnimatedTabs } from "./ui/AnimatedTabs";
+import { Badge } from "./ui/Badge";
+import { Button } from "./ui/Button";
 
 export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
   const navigate = useNavigate();
@@ -58,7 +60,7 @@ export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
               <div>
                 <div className="cf-test-card-top">
                   <span className="cf-test-mode-label">{test.modeLabel}</span>
-                  <span className="badge badge-lang">{test.totalMarks} Marks</span>
+                  <Badge tone="lang">{test.totalMarks} Marks</Badge>
                 </div>
 
                 <h2 className="cf-test-card-title">{test.title}</h2>
@@ -89,17 +91,17 @@ export const PracticeTestsPage = ({ practiceTests = PRACTICE_TESTS }) => {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  className="btn-secondary cf-test-start-btn"
+                <Button
+                  variant="secondary"
+                  className="cf-test-start-btn"
                   onClick={() => navigate(`/tests/${test.id}`)}
                 >
                   <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
-                    <Play size={13} />
+                    <Play size={13} aria-hidden="true" />
                     <span>{bestAttempt ? "Retake Test" : "Start Test"}</span>
                   </span>
-                  <ChevronRight size={15} />
-                </button>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </Button>
               </div>
             </div>
           );

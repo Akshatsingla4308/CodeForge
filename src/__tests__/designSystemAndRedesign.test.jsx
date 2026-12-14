@@ -5,8 +5,11 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "../context/AuthContext";
 import { LandingPage } from "../components/LandingPage";
 import { SignIn } from "../components/SignIn";
+import { SignUp } from "../components/SignUp";
 import { CommandMenu } from "../components/ui/CommandMenu";
 import { Tooltip } from "../components/ui/Tooltip";
+import { ConfirmModal } from "../components/ui/ConfirmModal";
+import { DropdownMenu } from "../components/ui/DropdownMenu";
 import { PUBLIC_QUESTIONS } from "../data/publicQuestions";
 import { LANGUAGES, TOPICS } from "../data/curriculum";
 
@@ -104,5 +107,93 @@ describe("Redesigned Design System & Student UX", () => {
     const trigger = screen.getByRole("button", { name: /help/i });
     await user.hover(trigger);
     expect(screen.getByRole("tooltip")).toHaveTextContent(/main method handles input automatically/i);
+  });
+
+  test("5. SignUp Semester select updates value and eye toggles work without prior focus", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/register"]}>
+        <AuthProvider>
+          <SignUp />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    const semSelect = screen.getByLabelText(/semester/i);
+    expect(semSelect).toHaveValue("3rd Semester");
+    await user.selectOptions(semSelect, "5th Semester");
+    expect(semSelect).toHaveValue("5th Semester");
+
+    const toggleButtons = screen.getAllByRole("button", { name: /show characters/i });
+    expect(toggleButtons).toHaveLength(2);
+    const pwdInput = screen.getByLabelText(/^password$/i);
+    const confirmInput = screen.getByLabelText(/confirm password/i);
+
+    await user.click(toggleButtons[0]);
+    expect(pwdInput).toHaveAttribute("type", "text");
+    await user.click(toggleButtons[1]);
+    expect(confirmInput).toHaveAttribute("type", "text");
+  });
+
+  test("6. Radix-backed ConfirmModal handles confirm, cancel, and Escape dismissal", async () => {
+    const user = userEvent.setup();
+    const onConfirm = jest.fn();
+    const onCancel = jest.fn();
+
+    render(
+      <ConfirmModal
+        isOpen={true}
+        title="Reset starter code?"
+        message="This discards your current edits."
+        confirmLabel="Reset"
+        cancelLabel="Keep editing"
+        variant="danger"
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />
+    );
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText(/Reset starter code\?/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Reset$/i }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+
+    await user.keyboard("{Escape}");
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  test("7. DropdownMenu supports ArrowDown keyboard focus and Escape dismissal", async () => {
+    const user = userEvent.setup();
+    render(
+      <DropdownMenu
+        trigger={({ open, toggle }) => (
+          <button type="button" aria-expanded={open} onClick={toggle}>
+            Account Menu
+          </button>
+        )}
+      >
+        {({ close }) => (
+          <>
+            <button type="button" role="menuitem" onClick={close}>
+              Dashboard
+            </button>
+            <button type="button" role="menuitem" onClick={close}>
+              Profile
+            </button>
+          </>
+        )}
+      </DropdownMenu>
+    );
+
+    await user.click(screen.getByRole("button", { name: /account menu/i }));
+    const items = screen.getAllByRole("menuitem");
+    expect(items).toHaveLength(2);
+
+    await user.keyboard("{ArrowDown}");
+    expect(items[0]).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(items[1]).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 });

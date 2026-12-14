@@ -21,6 +21,9 @@ import { EmptyState } from "./ui/EmptyState";
 import { AnimatedTabs } from "./ui/AnimatedTabs";
 import { SearchInput } from "./ui/SearchInput";
 import { ContextMenu } from "./ui/ContextMenu";
+import { Select } from "./ui/Input";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
 
 const DIFFICULTY_ORDER = { Easy: 1, Medium: 2, Hard: 3 };
 const PAGE_SIZE = 14;
@@ -167,9 +170,10 @@ export const Problems = ({ questions = [] }) => {
           />
 
           <div className="cf-filter-controls">
-            <select
+            <Select
+              size="sm"
               aria-label="Filter by language"
-              className="form-select cf-filter-select"
+              className="cf-filter-select"
               value={languageFilter}
               onChange={(e) => {
                 setLanguageFilter(e.target.value);
@@ -182,7 +186,7 @@ export const Problems = ({ questions = [] }) => {
                   {l.name}
                 </option>
               ))}
-            </select>
+            </Select>
 
             <AnimatedTabs
               small
@@ -200,9 +204,10 @@ export const Problems = ({ questions = [] }) => {
               }}
             />
 
-            <select
+            <Select
+              size="sm"
               aria-label="Filter by status"
-              className="form-select cf-filter-select"
+              className="cf-filter-select"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -213,25 +218,24 @@ export const Problems = ({ questions = [] }) => {
               <option value="Solved">Solved</option>
               <option value="Attempted">Attempted</option>
               <option value="Unsolved">Unsolved</option>
-            </select>
+            </Select>
 
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-              <ArrowUpDown size={13} color="var(--text-dim)" aria-hidden="true" />
-              <select
-                aria-label="Sort problems"
-                className="form-select cf-filter-select"
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="default">Default Order</option>
-                <option value="diff-asc">Difficulty: Easy to Hard</option>
-                <option value="diff-desc">Difficulty: Hard to Easy</option>
-                <option value="title-asc">Title: A to Z</option>
-              </select>
-            </div>
+            <Select
+              size="sm"
+              icon={ArrowUpDown}
+              aria-label="Sort problems"
+              className="cf-filter-select"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="default">Default Order</option>
+              <option value="diff-asc">Difficulty: Easy to Hard</option>
+              <option value="diff-desc">Difficulty: Hard to Easy</option>
+              <option value="title-asc">Title: A to Z</option>
+            </Select>
           </div>
         </div>
       </div>
@@ -315,17 +319,9 @@ export const Problems = ({ questions = [] }) => {
                       </td>
 
                       <td>
-                        <span
-                          className={`badge ${
-                            q.difficulty === "Easy"
-                              ? "badge-easy"
-                              : q.difficulty === "Medium"
-                              ? "badge-medium"
-                              : "badge-hard"
-                          }`}
-                        >
+                        <Badge tone={String(q.difficulty || "easy").toLowerCase()}>
                           {q.difficulty}
-                        </span>
+                        </Badge>
                       </td>
 
                       <td className="cf-table-muted hide-sm-col">
@@ -376,25 +372,25 @@ export const Problems = ({ questions = [] }) => {
 
       {totalPages > 1 && (
         <div className="pagination-bar">
-          <button
-            type="button"
-            className="btn-secondary cf-btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={safePage === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            <ChevronLeft size={14} /> Previous
-          </button>
+            <ChevronLeft size={14} aria-hidden="true" /> Previous
+          </Button>
           <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
             Page {safePage} of {totalPages}
           </span>
-          <button
-            type="button"
-            className="btn-secondary cf-btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={safePage === totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
-            Next <ChevronRight size={14} />
-          </button>
+            Next <ChevronRight size={14} aria-hidden="true" />
+          </Button>
         </div>
       )}
 

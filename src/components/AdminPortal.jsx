@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlusCircle, Shield, Trash2, Check, ExternalLink, Lock, Unlock } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import { Input, Select } from "./ui/Input";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
 
 export const AdminPortal = ({
   questions = [],
@@ -118,15 +121,15 @@ export const AdminPortal = ({
           </p>
 
           {!isSupabaseConfigured && (
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ width: "100%", marginTop: "1.25rem" }}
+            <Button
+              variant="primary"
+              fullWidth
+              style={{ marginTop: "1.25rem" }}
               onClick={() => setIsAdminUnlocked(true)}
             >
-              <Unlock size={15} />
+              <Unlock size={15} aria-hidden="true" />
               <span>Unlock Authoring Tools</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -152,14 +155,14 @@ export const AdminPortal = ({
           </div>
 
           {!isSupabaseConfigured && (
-            <button
-              type="button"
-              className="btn-secondary cf-btn-sm"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setIsAdminUnlocked(false)}
             >
-              <Lock size={13} />
+              <Lock size={13} aria-hidden="true" />
               <span>Lock</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -179,57 +182,45 @@ export const AdminPortal = ({
 
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
-            <div className="form-group">
-              <label className="form-label">Problem Title *</label>
-              <input
-                type="text"
-                className="form-input cf-input-control"
-                placeholder="e.g. Find Max Element"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-              />
-            </div>
+            <Input
+              label="Problem Title *"
+              type="text"
+              placeholder="e.g. Find Max Element"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
 
-            <div className="form-group">
-              <label className="form-label">Language</label>
-              <select
-                className="form-select cf-select-control"
-                value={language}
-                onChange={handleLanguageChange}
-              >
-                <option value="Java">Java</option>
-                <option value="Python">Python</option>
-                <option value="C">C</option>
-                <option value="C++">C++</option>
-                <option value="JavaScript">JavaScript</option>
-              </select>
-            </div>
+            <Select
+              label="Language"
+              value={language}
+              onChange={handleLanguageChange}
+            >
+              <option value="Java">Java</option>
+              <option value="Python">Python</option>
+              <option value="C">C</option>
+              <option value="C++">C++</option>
+              <option value="JavaScript">JavaScript</option>
+            </Select>
 
-            <div className="form-group">
-              <label className="form-label">Difficulty</label>
-              <select
-                className="form-select cf-select-control"
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value)}
-              >
-                <option value="Easy">Easy</option>
-                <option value="Medium">Medium</option>
-                <option value="Hard">Hard</option>
-              </select>
-            </div>
+            <Select
+              label="Difficulty"
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value)}
+            >
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </Select>
 
-            <div className="form-group">
-              <label className="form-label">Expected Output *</label>
-              <input
-                type="text"
-                className="form-input cf-input-control"
-                placeholder="e.g. 100 or Hello"
-                value={expectedOutput}
-                onChange={(e) => setExpectedOutput(e.target.value)}
-                required
-              />
-            </div>
+            <Input
+              label="Expected Output *"
+              type="text"
+              placeholder="e.g. 100 or Hello"
+              value={expectedOutput}
+              onChange={(e) => setExpectedOutput(e.target.value)}
+              required
+            />
 
             <div className="form-group full-width">
               <label className="form-label">Description</label>
@@ -241,27 +232,21 @@ export const AdminPortal = ({
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Sample Input</label>
-              <input
-                type="text"
-                className="form-input cf-input-control"
-                placeholder="e.g. [4, 9, 2]"
-                value={sampleInput}
-                onChange={(e) => setSampleInput(e.target.value)}
-              />
-            </div>
+            <Input
+              label="Sample Input"
+              type="text"
+              placeholder="e.g. [4, 9, 2]"
+              value={sampleInput}
+              onChange={(e) => setSampleInput(e.target.value)}
+            />
 
-            <div className="form-group">
-              <label className="form-label">Input Format</label>
-              <input
-                type="text"
-                className="form-input cf-input-control"
-                placeholder="e.g. Array of integers"
-                value={inputFormat}
-                onChange={(e) => setInputFormat(e.target.value)}
-              />
-            </div>
+            <Input
+              label="Input Format"
+              type="text"
+              placeholder="e.g. Array of integers"
+              value={inputFormat}
+              onChange={(e) => setInputFormat(e.target.value)}
+            />
 
             <div className="form-group full-width">
               <label className="form-label">Starter Code</label>
@@ -274,10 +259,10 @@ export const AdminPortal = ({
             </div>
           </div>
 
-          <button type="submit" className="btn-primary" style={{ marginTop: "0.75rem" }}>
-            <PlusCircle size={15} />
+          <Button type="submit" variant="primary" style={{ marginTop: "0.75rem" }}>
+            <PlusCircle size={15} aria-hidden="true" />
             <span>Publish Problem</span>
-          </button>
+          </Button>
         </form>
       </div>
 
@@ -291,17 +276,17 @@ export const AdminPortal = ({
             <div key={q.id} className="dashboard-problem-item">
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", marginBottom: "0.25rem" }}>
-                  <span className="badge badge-lang">{q.language}</span>
-                  <span className="badge badge-soon">{q.difficulty}</span>
+                  <Badge tone="lang">{q.language}</Badge>
+                  <Badge>{q.difficulty}</Badge>
                 </div>
                 <div className="dashboard-problem-title">{q.title}</div>
                 <div className="dashboard-problem-desc">{q.description}</div>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexShrink: 0 }}>
-                <button
-                  type="button"
-                  className="btn-secondary cf-btn-sm"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     if (typeof onSelectQuestion === "function") {
                       onSelectQuestion(q);
@@ -309,9 +294,9 @@ export const AdminPortal = ({
                     navigate(`/problem/${q.id}`);
                   }}
                 >
-                  <ExternalLink size={13} />
+                  <ExternalLink size={13} aria-hidden="true" />
                   <span>Open</span>
-                </button>
+                </Button>
 
                 {q.id.startsWith("custom-") && (
                   <button

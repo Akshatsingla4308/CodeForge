@@ -26,6 +26,8 @@ import { TestCaseResultsPanel } from "./TestCaseResultsPanel";
 import { ConfirmModal } from "./ui/ConfirmModal";
 import { DropdownMenu } from "./ui/DropdownMenu";
 import { FormattedInlineText } from "../utils/formatText";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
 
 function resolveStarterCode(question, lang) {
   if (!question) return "";
@@ -342,22 +344,14 @@ const ProblemWorkspaceInner = ({
             {currentQuestion.title}
           </h1>
 
-          <span
-            className={`badge ${
-              currentQuestion.difficulty === "Easy"
-                ? "badge-easy"
-                : currentQuestion.difficulty === "Medium"
-                ? "badge-medium"
-                : "badge-hard"
-            }`}
-          >
+          <Badge tone={String(currentQuestion.difficulty || "easy").toLowerCase()}>
             {currentQuestion.difficulty}
-          </span>
+          </Badge>
 
           {isSolved && (
-            <span className="badge badge-easy hide-sm">
-              <CheckCircle2 size={11} /> Solved
-            </span>
+            <Badge tone="easy" className="hide-sm">
+              <CheckCircle2 size={11} aria-hidden="true" /> Solved
+            </Badge>
           )}
         </div>
 
@@ -376,21 +370,23 @@ const ProblemWorkspaceInner = ({
             {isBookmarked ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
           </button>
 
-          <button
-            type="button"
-            className="btn-secondary cf-btn-xs"
+          <Button
+            variant="secondary"
+            size="sm"
+            className="cf-btn-xs"
             onClick={() => setConfirmResetOpen(true)}
             disabled={isBusy}
             title="Reset code to starter template"
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={12} aria-hidden="true" />
             <span className="hide-sm">Reset</span>
-          </button>
+          </Button>
 
           {isBusy ? (
-            <button
-              type="button"
-              className="btn-danger cf-btn-xs"
+            <Button
+              variant="danger"
+              size="sm"
+              className="cf-btn-xs"
               onClick={() => {
                 abortRef.current?.abort();
                 setIsRunning(false);
@@ -398,32 +394,34 @@ const ProblemWorkspaceInner = ({
                 addToast("Cancelled", "info");
               }}
             >
-              <XCircle size={13} />
+              <XCircle size={13} aria-hidden="true" />
               <span>Cancel</span>
-            </button>
+            </Button>
           ) : (
             <>
-              <button
-                type="button"
-                className="btn-secondary cf-btn-xs"
+              <Button
+                variant="secondary"
+                size="sm"
+                className="cf-btn-xs"
                 onClick={() => handleRunOrSubmit("run")}
                 aria-label="Run Code"
                 title="Run sample test cases (Ctrl+Enter)"
               >
-                <Play size={12} />
+                <Play size={12} aria-hidden="true" />
                 <span>Run</span>
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                className="btn-primary cf-btn-xs"
+              <Button
+                variant="primary"
+                size="sm"
+                className="cf-btn-xs"
                 onClick={() => handleRunOrSubmit("submit")}
                 aria-label="Submit Code"
                 title="Submit solution (Ctrl+Shift+Enter)"
               >
-                <Send size={12} />
+                <Send size={12} aria-hidden="true" />
                 <span>Submit</span>
-              </button>
+              </Button>
             </>
           )}
 
@@ -562,12 +560,12 @@ const ProblemWorkspaceInner = ({
           <div className="ide-scroll-body">
             {leftTab === "description" && (
               <>
-                <div className="detail-block">
-                  <h2 className="ide-problem-h2">{currentQuestion.title}</h2>
-                  {currentQuestion.functionSignature && (
+                {currentQuestion.functionSignature && (
+                  <div className="detail-block">
+                    <div className="detail-label">Method Signature</div>
                     <code className="signature-pill">{currentQuestion.functionSignature}</code>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 <div className="detail-block">
                   <p className="detail-text">

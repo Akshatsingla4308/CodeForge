@@ -1,6 +1,8 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, XCircle, Code2 } from "lucide-react";
+import { Badge } from "./Badge";
+import { Button } from "./Button";
 
 export const SubmissionTable = ({
   rows = [],
@@ -31,13 +33,13 @@ export const SubmissionTable = ({
                 {sub.topicName && <div className="cf-table-sub">{sub.topicName}</div>}
               </td>
               <td>
-                <span className="badge badge-lang">{sub.language}</span>
+                <Badge tone="lang">{sub.language}</Badge>
               </td>
               <td>
-                <span className={`badge ${sub.passed ? "badge-easy" : "badge-hard"}`}>
-                  {sub.passed ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
+                <Badge tone={sub.passed ? "easy" : "hard"}>
+                  {sub.passed ? <CheckCircle2 size={11} aria-hidden="true" /> : <XCircle size={11} aria-hidden="true" />}
                   {sub.status}
-                </span>
+                </Badge>
               </td>
               <td className="cf-table-num">
                 {sub.passedCount ?? 0}/{sub.totalCount ?? 0}
@@ -55,20 +57,20 @@ export const SubmissionTable = ({
               {onInspectCode && (
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   <div style={{ display: "inline-flex", gap: "0.4rem" }}>
-                    <button
-                      type="button"
-                      className="btn-secondary cf-btn-sm"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => onInspectCode(sub)}
                     >
                       View Code
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost cf-btn-sm"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => navigate(`/problem/${sub.questionId}`)}
                     >
-                      <Code2 size={13} /> Open
-                    </button>
+                      <Code2 size={13} aria-hidden="true" /> Open
+                    </Button>
                   </div>
                 </td>
               )}

@@ -13,6 +13,8 @@ import {
   HelpCircle
 } from "lucide-react";
 import { Tooltip } from "./ui/Tooltip";
+import { Select } from "./ui/Input";
+import { Button } from "./ui/Button";
 
 const MonacoEditor = lazy(() => import("@monaco-editor/react"));
 
@@ -93,9 +95,10 @@ export const CodeEditorPanel = ({
           </span>
 
           {supportedLanguages.length > 1 ? (
-            <select
+            <Select
+              size="sm"
               aria-label="Select programming language"
-              className="form-select cf-editor-lang-select"
+              className="cf-editor-lang-select"
               value={language}
               onChange={(e) => onLanguageChange?.(e.target.value)}
               disabled={isBusy}
@@ -105,7 +108,7 @@ export const CodeEditorPanel = ({
                   {lang}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <span className="cf-editor-lang-pill">{language}</span>
           )}
@@ -140,16 +143,17 @@ export const CodeEditorPanel = ({
           )}
 
           {onSaveDraft && (
-            <button
-              type="button"
-              className="btn-ghost cf-btn-xs"
+            <Button
+              variant="ghost"
+              size="sm"
+              className="cf-btn-xs"
               onClick={onSaveDraft}
               disabled={isBusy}
               title="Save draft"
             >
               <Save size={12} />
               <span>{saveButtonLabel}</span>
-            </button>
+            </Button>
           )}
 
           {hasSavedDraft && onDeleteDraft && (
@@ -169,53 +173,57 @@ export const CodeEditorPanel = ({
           {!hideTopActions && (
             <>
               {onReset && (
-                <button
-                  type="button"
-                  className="btn-ghost cf-btn-xs"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="cf-btn-xs"
                   onClick={onReset}
                   disabled={isBusy}
                   title="Reset code"
                 >
                   <RotateCcw size={12} />
                   <span>Reset</span>
-                </button>
+                </Button>
               )}
 
               {isBusy && onCancelExecution ? (
-                <button
-                  type="button"
-                  className="btn-danger cf-btn-xs"
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="cf-btn-xs"
                   onClick={onCancelExecution}
                 >
                   <XCircle size={12} />
                   <span>Cancel</span>
-                </button>
+                </Button>
               ) : (
                 <>
                   {onRun && (
-                    <button
-                      type="button"
-                      className="btn-secondary cf-btn-xs"
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="cf-btn-xs"
                       onClick={onRun}
                       disabled={isBusy}
                       aria-label="Run Code"
                     >
                       <Play size={12} />
                       <span>{isRunning ? "Running..." : "Run"}</span>
-                    </button>
+                    </Button>
                   )}
 
                   {showSubmitButton && onSubmit && (
-                    <button
-                      type="button"
-                      className="btn-primary cf-btn-xs"
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="cf-btn-xs"
                       onClick={onSubmit}
                       disabled={isBusy}
                       aria-label="Submit Code"
                     >
                       <Send size={12} />
                       <span>{isSubmitting ? "Submitting..." : "Submit"}</span>
-                    </button>
+                    </Button>
                   )}
                 </>
               )}

@@ -16,6 +16,9 @@ import {
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
 import { useDashboardStats } from "../hooks/useDashboardStats";
+import { Input, Select } from "./ui/Input";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
 
 export const Profile = ({ questions = [] }) => {
   const navigate = useNavigate();
@@ -76,24 +79,24 @@ export const Profile = ({ questions = [] }) => {
                 onSubmit={handleSaveProfile}
                 style={{ display: "flex", flexDirection: "column", gap: "0.65rem", maxWidth: "460px" }}
               >
-                <input
+                <Input
                   type="text"
-                  className="form-input cf-input-control"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   placeholder="Full Name"
                   autoFocus
                 />
                 <div className="cf-auth-two-col">
-                  <input
+                  <Input
                     type="text"
-                    className="form-input cf-input-control"
+                    icon={Hash}
                     value={editRoll}
                     onChange={(e) => setEditRoll(e.target.value)}
                     placeholder="Roll Number"
                   />
-                  <select
-                    className="form-select cf-select-control"
+                  <Select
+                    icon={GraduationCap}
+                    aria-label="Semester"
                     value={editSemester}
                     onChange={(e) => setEditSemester(e.target.value)}
                   >
@@ -105,19 +108,19 @@ export const Profile = ({ questions = [] }) => {
                     <option value="6th Semester">6th Semester</option>
                     <option value="7th Semester">7th Semester</option>
                     <option value="8th Semester">8th Semester</option>
-                  </select>
+                  </Select>
                 </div>
                 <div style={{ display: "flex", gap: "0.5rem" }}>
-                  <button type="submit" className="btn-primary cf-btn-sm" disabled={isSaving}>
-                    <Check size={14} /> {isSaving ? "Saving..." : "Save"}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary cf-btn-sm"
+                  <Button type="submit" variant="primary" size="sm" loading={isSaving}>
+                    <Check size={14} aria-hidden="true" /> {isSaving ? "Saving..." : "Save"}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setIsEditing(false)}
                   >
-                    <X size={14} /> Cancel
-                  </button>
+                    <X size={14} aria-hidden="true" /> Cancel
+                  </Button>
                 </div>
               </form>
             ) : (
@@ -312,7 +315,7 @@ export const Profile = ({ questions = [] }) => {
                         {sub.questionTitle || sub.questionId}
                       </span>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", marginTop: "0.2rem" }}>
-                        <span className="badge badge-lang">{sub.language}</span>
+                        <Badge tone="lang">{sub.language}</Badge>
                         <span style={{ fontSize: "0.76rem", color: sub.passed ? "#4ade80" : "#f87171" }}>
                           {sub.status} ({sub.passedCount}/{sub.totalCount})
                         </span>

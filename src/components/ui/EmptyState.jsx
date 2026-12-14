@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Code2 } from "lucide-react";
+import { Button } from "./Button";
 
 export const EmptyState = ({
   icon: Icon = Code2,
@@ -23,14 +24,14 @@ export const EmptyState = ({
         </Link>
       )}
       {actionLabel && onAction && !actionTo && (
-        <button
-          type="button"
-          className="btn-secondary cf-btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={onAction}
           style={{ marginTop: "0.85rem" }}
         >
           {actionLabel}
-        </button>
+        </Button>
       )}
     </div>
   );

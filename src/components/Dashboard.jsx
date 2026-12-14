@@ -5,8 +5,6 @@ import {
   Bookmark,
   CheckCircle2,
   ChevronRight,
-  ClipboardCheck,
-  Code2,
   Play
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
@@ -19,6 +17,7 @@ import { EmptyState } from "./ui/EmptyState";
 import { ActivityHeatmap } from "./ui/ActivityHeatmap";
 import { ProgressBar } from "./ui/ProgressBar";
 import { SubmissionTable } from "./ui/SubmissionTable";
+import { Button } from "./ui/Button";
 
 export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPICS }) => {
   const navigate = useNavigate();
@@ -66,23 +65,14 @@ export const Dashboard = ({ questions = [], languages = LANGUAGES, topics = TOPI
 
         <div className="dashboard-quick-actions">
           {nextPracticeQuestion && (
-            <button
-              type="button"
-              className="btn-primary"
+            <Button
+              variant="primary"
               onClick={() => navigate(`/problem/${nextPracticeQuestion.id}`)}
             >
-              <Play size={14} />
+              <Play size={14} aria-hidden="true" />
               <span>Continue Practicing</span>
-            </button>
+            </Button>
           )}
-          <Link to="/practice" className="btn-secondary">
-            <Code2 size={14} />
-            <span>Practice</span>
-          </Link>
-          <Link to="/tests" className="btn-secondary">
-            <ClipboardCheck size={14} />
-            <span>Tests</span>
-          </Link>
         </div>
       </header>
 

@@ -1,8 +1,17 @@
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 
 export const Tooltip = ({ content, children, side = "bottom" }) => {
   const tipId = useId();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   if (!content) return children;
 

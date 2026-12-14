@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate, Navigate } from "react-router-dom";
-import { Lock, Mail, User, Hash, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
+import { Lock, Mail, User, Hash, GraduationCap, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
 import { Input, Select } from "./ui/Input";
@@ -136,6 +136,7 @@ export const SignUp = () => {
             <Select
               id="reg-sem"
               label="Semester"
+              icon={GraduationCap}
               value={semester}
               onChange={(e) => setSemester(e.target.value)}
             >

@@ -14,15 +14,15 @@ dist-ssr
 coverage
 
 # Environment variables (never commit real secrets)
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env*
+!.env.example
 *.local
 
-# Presentation exports (local)
+# Local-only notes, screenshots & temporary QA artifacts
+VIVA_CODE_EXPLANATION.md
 presentation-screenshots/
+qa-screenshots/
+scratch/
 
 # Editor directories and files
 .vscode/*

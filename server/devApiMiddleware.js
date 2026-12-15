@@ -8,6 +8,7 @@ import {
   evaluateCodeSubmission,
   evaluatePracticeTestSubmission
 } from "./executionEngine.js";
+import { handleExamsRequest } from "../api/exams.js";
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -40,13 +41,15 @@ export function codeforgeApiPlugin() {
     name: "codeforge-dev-api",
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        const url = req.url?.split("?")[0];
-        if (url !== "/api/execute" && url !== "/api/submit" && url !== "/api/submit-test") {
+        const [pathPart, qsPart = ""] = (req.url || "").split("?");
+        const url = pathPart;
+        if (
+          url !== "/api/execute" &&
+          url !== "/api/submit" &&
+          url !== "/api/submit-test" &&
+          url !== "/api/exams"
+        ) {
           return next();
-        }
-
-        if (req.method !== "POST") {
-          return sendJson(res, 405, { error: "Method not allowed" });
         }
 
         const clientKey = req.socket?.remoteAddress || "dev-local";
@@ -55,9 +58,27 @@ export function codeforgeApiPlugin() {
         }
 
         try {
-          const body = await readJsonBody(req);
           const authHeader = req.headers.authorization || "";
           const authToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+
+          if (url === "/api/exams") {
+            const query = Object.fromEntries(new URLSearchParams(qsPart).entries());
+            const body = req.method === "POST" ? await readJsonBody(req) : {};
+            const result = await handleExamsRequest({
+              method: req.method,
+              query,
+              body,
+              authToken,
+              clientKey
+            });
+            return sendJson(res, result.statusCode, result.payload);
+          }
+
+          if (req.method !== "POST") {
+            return sendJson(res, 405, { error: "Method not allowed" });
+          }
+
+          const body = await readJsonBody(req);
 
           if (url === "/api/execute" || url === "/api/submit") {
             const result = await evaluateCodeSubmission({
@@ -74,6 +95,7 @@ export function codeforgeApiPlugin() {
           if (url === "/api/submit-test") {
             const result = await evaluatePracticeTestSubmission({
               testId: body.testId,
+              attemptId: body.attemptId,
               answers: body.answers,
               timeSpentSeconds: body.timeSpentSeconds,
               autoSubmitted: body.autoSubmitted,

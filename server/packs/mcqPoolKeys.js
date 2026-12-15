@@ -1,0 +1,162 @@
+// ==============================================================================
+// SERVER-ONLY Answer Keys & Explanations for the 132-Question Java MCQ Pool.
+// NEVER imported by frontend / Vite bundles.
+// ==============================================================================
+
+export const MCQ_POOL_KEYS = {
+  // 1. Fundamentals
+  "mcq-fund-01": { correctIndex: 1, explanation: "Integer division 7 / 2 evaluates to 3, then 3 + 1.5 promotes to double 4.5." },
+  "mcq-fund-02": { correctIndex: 1, explanation: "`long` is a 64-bit two's-complement signed integer in Java." },
+  "mcq-fund-03": { correctIndex: 1, explanation: "Without `break`, switch cases fall through sequentially into subsequent blocks." },
+  "mcq-fund-04": { correctIndex: 1, explanation: "`do-while` checks the condition AFTER the first execution, so it always runs at least once." },
+  "mcq-fund-05": { correctIndex: 1, explanation: "Post-increment `x++` returns 5 to multiply by 2 (y = 10) and increments `x` to 6." },
+  "mcq-fund-06": { correctIndex: 0, explanation: "Powers of two have exactly one set bit, so `n & (n - 1)` clears it leaving 0." },
+  "mcq-fund-07": { correctIndex: 1, explanation: "Narrowing 130 (0x82) to signed 8-bit `byte` wraps to -126." },
+  "mcq-fund-08": { correctIndex: 1, explanation: "`&&` short-circuits: if `a != null` is false, the right operand is never evaluated." },
+  "mcq-fund-09": { correctIndex: 1, explanation: "`continue` skips the rest of the current iteration and jumps to the loop update/check." },
+  "mcq-fund-10": { correctIndex: 1, explanation: "`nextInt()` reads the integer token but leaves the trailing `'\\n'`, which the following `nextLine()` consumes immediately." },
+  "mcq-fund-11": { correctIndex: 1, explanation: "`'a'` (ASCII 97) + `1` promotes to `int`, printing `98`." },
+
+  // 2. Functions & Recursion
+  "mcq-fn-01": { correctIndex: 1, explanation: "Java is strictly pass-by-value: primitive values and object reference pointers are copied by value." },
+  "mcq-fn-02": { correctIndex: 1, explanation: "Overloaded methods must differ in parameter list (count, types, or order); return type alone cannot overload." },
+  "mcq-fn-03": { correctIndex: 1, explanation: "Without a reachable base case, recursion never terminates." },
+  "mcq-fn-04": { correctIndex: 1, explanation: "Deep unbounded call stacks throw `java.lang.StackOverflowError`." },
+  "mcq-fn-05": { correctIndex: 2, explanation: "Each call branches into two recursive calls until n <= 1, yielding exponential O(2^n) time." },
+  "mcq-fn-06": { correctIndex: 1, explanation: "Static context has no implicit `this` instance reference." },
+  "mcq-fn-07": { correctIndex: 2, explanation: "Exponentiation by squaring halves `n` each recursive call: O(log n)." },
+  "mcq-fn-08": { correctIndex: 1, explanation: "Only one varargs parameter (`T...`) is allowed and it must appear last." },
+  "mcq-fn-09": { correctIndex: 1, explanation: "Memoizing states `0..n` computes each subproblem once in O(n) time." },
+  "mcq-fn-10": { correctIndex: 1, explanation: "Bare `return;` exits a `void` method early cleanly." },
+  "mcq-fn-11": { correctIndex: 2, explanation: "f(0)=1, f(1)=1, f(2)=2, f(3)=3, f(4)=f(3)+f(2)=5." },
+
+  // 3. Arrays
+  "mcq-arr-01": { correctIndex: 1, explanation: "Valid indices are 0..arr.length-1; `arr[arr.length]` throws `ArrayIndexOutOfBoundsException`." },
+  "mcq-arr-02": { correctIndex: 1, explanation: "Heap-allocated numeric arrays default every element to `0`." },
+  "mcq-arr-03": { correctIndex: 1, explanation: "`length` is a final field on array objects (`String` uses `.length()`)." },
+  "mcq-arr-04": { correctIndex: 1, explanation: "Each row in `int[][]` is an independent `int[]` reference and may have different lengths." },
+  "mcq-arr-05": { correctIndex: 2, explanation: "`pref[R + 1] - pref[L]` evaluates range sum in constant O(1) time." },
+  "mcq-arr-06": { correctIndex: 1, explanation: "Kadane maintains running `cur` and `best` in a single pass with O(1) space." },
+  "mcq-arr-07": { correctIndex: 2, explanation: "`Arrays.deepEquals` recurses into nested arrays rather than comparing outer element references." },
+  "mcq-arr-08": { correctIndex: 0, explanation: "Arrays preserve reified component types at runtime and throw `ArrayStoreException` on incompatible writes." },
+  "mcq-arr-09": { correctIndex: 2, explanation: "Only two scalar variables (`candidate` and `count`) are stored: O(1) space." },
+  "mcq-arr-10": { correctIndex: 1, explanation: "Swapping over the full square would swap twice and undo itself; swap only `j > i`." },
+  "mcq-arr-11": { correctIndex: 1, explanation: "Normalize `k %= n`, reverse all `[0..n-1]`, reverse `[0..k-1]`, then reverse `[k..n-1]`." },
+
+  // 4. Strings
+  "mcq-str-01": { correctIndex: 1, explanation: "String immutability makes `+=` inside loops copy O(n) chars repeatedly (`O(n^2)` total)." },
+  "mcq-str-02": { correctIndex: 1, explanation: "`new String(...)` forces a distinct heap instance (`a != b`), while content equality `.equals()` is true." },
+  "mcq-str-03": { correctIndex: 1, explanation: "`substring(beginInclusive, endExclusive)` takes indices 1 and 2 -> `\"bc\"`." },
+  "mcq-str-04": { correctIndex: 2, explanation: "`StringBuilder.reverse()` reverses characters in-place cleanly." },
+  "mcq-str-05": { correctIndex: 1, explanation: "`intern()` returns the canonical pooled instance matching string value." },
+  "mcq-str-06": { correctIndex: 1, explanation: "Subtracting `'a'` maps `'a'..'z'` to `0..25`." },
+  "mcq-str-07": { correctIndex: 1, explanation: "Calling `.equals` on non-null constant `\"ok\"` safely handles `s == null` (returning false)." },
+  "mcq-str-08": { correctIndex: 1, explanation: "`split()` takes regex where unescaped `.` matches every character." },
+  "mcq-str-09": { correctIndex: 1, explanation: "Constant-size `[26]` frequency count runs in O(n) time and O(1) space." },
+  "mcq-str-10": { correctIndex: 2, explanation: "Expanding around each center uses only index pointers: O(1) extra space." },
+  "mcq-str-11": { correctIndex: 1, explanation: "Mutable `char[]` allows explicit `Arrays.fill(pwd, '\\0')` wiping immediately after authentication." },
+
+  // 5. OOP
+  "mcq-oop-01": { correctIndex: 1, explanation: "The implicit no-arg constructor is suppressed as soon as any explicit constructor is defined." },
+  "mcq-oop-02": { correctIndex: 1, explanation: "`super(...)` (or `this(...)`) must be the very first statement in a constructor." },
+  "mcq-oop-03": { correctIndex: 1, explanation: "Virtual instance methods are dispatched dynamically according to the runtime object class." },
+  "mcq-oop-04": { correctIndex: 1, explanation: "Abstract classes can hold non-static mutable fields and constructors; interfaces cannot declare instance state." },
+  "mcq-oop-05": { correctIndex: 1, explanation: "Encapsulation hides internal representation behind private fields and controlled public methods." },
+  "mcq-oop-06": { correctIndex: 2, explanation: "Static methods are bound at compile time via declared reference type (hiding, not polymorphism)." },
+  "mcq-oop-07": { correctIndex: 1, explanation: "A `final` class cannot be inherited/extended." },
+  "mcq-oop-08": { correctIndex: 1, explanation: "Equal objects MUST produce identical `hashCode()` so hash collections place them in the same bucket." },
+  "mcq-oop-09": { correctIndex: 1, explanation: "Java allows an overriding method to narrow the return type to a subtype (covariant return)." },
+  "mcq-oop-10": { correctIndex: 1, explanation: "Ambiguous conflicting default methods must be explicitly overridden (`InterfaceName.super.method()`)." },
+  "mcq-oop-11": { correctIndex: 1, explanation: "`this(args...)` invokes another overloaded constructor in the same class." },
+
+  // 6. Lists
+  "mcq-list-01": { correctIndex: 2, explanation: "`ArrayList` implements `RandomAccess` backed by an array: O(1) indexed access." },
+  "mcq-list-02": { correctIndex: 1, explanation: "`LinkedList` is doubly-linked and implements `Deque`, giving O(1) head/tail insertions/removals." },
+  "mcq-list-03": { correctIndex: 1, explanation: "Generic type arguments in Java must be reference types (`ArrayList<Integer>`)." },
+  "mcq-list-04": { correctIndex: 1, explanation: "Structural mutation outside the active Iterator invalidates fail-fast modCount and throws `ConcurrentModificationException`." },
+  "mcq-list-05": { correctIndex: 1, explanation: "Overload resolution matches `remove(int index)` before boxing `1` to `Integer`." },
+  "mcq-list-06": { correctIndex: 1, explanation: "`List.of(...)` produces unmodifiable lists; mutators throw `UnsupportedOperationException`." },
+  "mcq-list-07": { correctIndex: 1, explanation: "`Arrays.asList` is a fixed-size wrapper over the backing array." },
+  "mcq-list-08": { correctIndex: 1, explanation: "Geometric growth (~1.5x) yields O(1) amortized append cost." },
+  "mcq-list-09": { correctIndex: 1, explanation: "`subList` returns a live view backed by the parent list." },
+  "mcq-list-10": { correctIndex: 1, explanation: "`list.subList(1, 4).clear()` efficiently removes the slice in-place." },
+  "mcq-list-11": { correctIndex: 1, explanation: "`iterator.remove()` keeps the iterator's internal cursor synchronized." },
+
+  // 7. Sets
+  "mcq-set-01": { correctIndex: 2, explanation: "`LinkedHashSet` maintains a doubly-linked insertion order alongside hash lookup." },
+  "mcq-set-02": { correctIndex: 1, explanation: "`TreeSet` is backed by a balanced Red-Black tree (`TreeMap`): O(log n)." },
+  "mcq-set-03": { correctIndex: 1, explanation: "`HashSet` handles one `null` hash key; `TreeSet` calls `compareTo` and throws `NullPointerException`." },
+  "mcq-set-04": { correctIndex: 1, explanation: "`Set.add` returns `true` only if the set did not already contain the element." },
+  "mcq-set-05": { correctIndex: 1, explanation: "`retainAll(s2)` performs in-place set intersection." },
+  "mcq-set-06": { correctIndex: 1, explanation: "`removeAll(s2)` removes all elements of `s2` from `s1`." },
+  "mcq-set-07": { correctIndex: 1, explanation: "Default `Object` equality uses object identity (`==`), allowing distinct objects with identical fields." },
+  "mcq-set-08": { correctIndex: 1, explanation: "`ceiling(k)` finds the least element `>= k` (whereas `higher` is strictly `>`)." },
+  "mcq-set-09": { correctIndex: 1, explanation: "Changing the hash after insertion puts the object in the wrong bucket, breaking lookup/removal." },
+  "mcq-set-10": { correctIndex: 0, explanation: "Well-distributed hashing provides O(1) average lookup." },
+  "mcq-set-11": { correctIndex: 1, explanation: "`NavigableSet` exposes range/proximity navigation methods on `TreeSet`." },
+
+  // 8. Maps
+  "mcq-map-01": { correctIndex: 1, explanation: "`Map` sits in its own hierarchy separate from `java.util.Collection`." },
+  "mcq-map-02": { correctIndex: 1, explanation: "`map.getOrDefault(key, defaultValue)` avoids null checks cleanly." },
+  "mcq-map-03": { correctIndex: 1, explanation: "`merge(key, 1, remappingFn)` combines old value 3 and 1 via `Integer::sum` -> 4." },
+  "mcq-map-04": { correctIndex: 2, explanation: "`TreeMap` maintains keys in sorted tree order (`Comparable` or custom `Comparator`)." },
+  "mcq-map-05": { correctIndex: 1, explanation: "Access-order mode moves accessed entries to the tail, ideal with `removeEldestEntry` for LRU caches." },
+  "mcq-map-06": { correctIndex: 1, explanation: "`computeIfAbsent` lazily initializes missing buckets and returns the live value reference." },
+  "mcq-map-07": { correctIndex: 1, explanation: "Tree bins cap worst-case hash collision degradation at O(log k)." },
+  "mcq-map-08": { correctIndex: 0, explanation: "`HashMap` supports one null key; `TreeMap` requires comparison and throws NPE unless null-safe Comparator is supplied." },
+  "mcq-map-09": { correctIndex: 1, explanation: "`entrySet()` avoids repeated `map.get(k)` hashes for every key." },
+  "mcq-map-10": { correctIndex: 1, explanation: "`put()` returns the previously associated value, or `null` if none existed." },
+  "mcq-map-11": { correctIndex: 1, explanation: "Counting prior occurrences of `prefixSum - k` detects all matching ending subarrays in O(1) per element." },
+
+  // 9. Stack & Queue
+  "mcq-sq-01": { correctIndex: 1, explanation: "`Stack` inherits synchronization lock overhead from `Vector`; `ArrayDeque` is the modern faster choice." },
+  "mcq-sq-02": { correctIndex: 1, explanation: "`poll()` returns `null` safely on empty; `remove()` throws `NoSuchElementException`." },
+  "mcq-sq-03": { correctIndex: 1, explanation: "Default `PriorityQueue` is a min-heap (smallest element dequeued first)." },
+  "mcq-sq-04": { correctIndex: 1, explanation: "`Comparator.reverseOrder()` avoids integer subtraction overflow when `b` or `a` are extreme values." },
+  "mcq-sq-05": { correctIndex: 1, explanation: "Heap sift-up / sift-down takes O(log n) time." },
+  "mcq-sq-06": { correctIndex: 1, explanation: "Each index is pushed and popped at most once onto the monotonic stack: O(n)." },
+  "mcq-sq-07": { correctIndex: 1, explanation: "A monotonic deque discards dominated smaller elements and stale out-of-window indices in O(n) total." },
+  "mcq-sq-08": { correctIndex: 1, explanation: "Modulo capacity `(head + 1) % cap` wraps cleanly at the end of the backing ring buffer." },
+  "mcq-sq-09": { correctIndex: 2, explanation: "Every element is moved from `inStack` to `outStack` at most once -> O(1) amortized." },
+  "mcq-sq-10": { correctIndex: 1, explanation: "`ArrayDeque` forbids nulls because `poll()`/`peek()` return `null` to signal emptiness." },
+  "mcq-sq-11": { correctIndex: 1, explanation: "13 / 5 = 2 (integer division), then 4 + 2 = 6." },
+
+  // 10. Searching & Sorting
+  "mcq-ss-01": { correctIndex: 1, explanation: "If `lo + hi > 2^31 - 1`, direct addition overflows negative, causing `ArrayIndexOutOfBoundsException`." },
+  "mcq-ss-02": { correctIndex: 1, explanation: "Primitives don't care about stability so Dual-Pivot Quicksort is fast; Object arrays require stability so TimSort is used." },
+  "mcq-ss-03": { correctIndex: 1, explanation: "Equal keys maintain their original relative order in stable sorts." },
+  "mcq-ss-04": { correctIndex: 1, explanation: "Negative return `-insertionPoint - 1` encodes where the missing key belongs while staying strictly `< 0`." },
+  "mcq-ss-05": { correctIndex: 1, explanation: "Checking `arr[lo] <= arr[mid]` identifies which half is monotonic so binary search narrows cleanly." },
+  "mcq-ss-06": { correctIndex: 1, explanation: "`Integer.MIN_VALUE - 1` underflows to positive `Integer.MAX_VALUE`, breaking transitivity; always use `Integer.compare`." },
+  "mcq-ss-07": { correctIndex: 1, explanation: "Binary search relies on monotonicity: all answers below threshold fail and all above succeed (or vice versa)." },
+  "mcq-ss-08": { correctIndex: 1, explanation: "Merge Sort guarantees O(n log n) in best, average, and worst cases." },
+  "mcq-ss-09": { correctIndex: 1, explanation: "Three pointers (`low`, `mid`, `high`) partition 0s/1s/2s in one scan with O(1) space." },
+  "mcq-ss-10": { correctIndex: 2, explanation: "Since `left[i..mid]` is already sorted ascending, every element from `i` through `mid` exceeds `right[j]`." },
+  "mcq-ss-11": { correctIndex: 1, explanation: "Sorting by interval start places overlapping candidates contiguously." },
+
+  // 11. Problem-Solving Patterns
+  "mcq-pat-01": { correctIndex: 1, explanation: "Positivity guarantees expanding increases sum and shrinking decreases sum monotonically." },
+  "mcq-pat-02": { correctIndex: 1, explanation: "Opposite-end pointers converge in linear time with O(1) memory." },
+  "mcq-pat-03": { correctIndex: 0, explanation: "Knowing `height[l] < height[r]` guarantees the right wall is at least as tall as `leftMax`, finalizing water at `l`." },
+  "mcq-pat-04": { correctIndex: 1, explanation: "Exact `K` equals subarrays with `<= K` distinct minus subarrays with `<= K - 1` distinct." },
+  "mcq-pat-05": { correctIndex: 1, explanation: "In Java `%` can return negative values; `((sum % k) + k) % k` shifts into `0..k-1`." },
+  "mcq-pat-06": { correctIndex: 1, explanation: "Add incoming element `arr[r]` and subtract outgoing element `arr[r - k]`." },
+  "mcq-pat-07": { correctIndex: 1, explanation: "Sorting is O(n log n) followed by an outer loop + inner two-pointer sweep: O(n^2)." },
+  "mcq-pat-08": { correctIndex: 1, explanation: "Amortized pointer advancement guarantees O(n + m) linear complexity." },
+  "mcq-pat-09": { correctIndex: 1, explanation: "Total array sum minus the minimum contiguous interior subarray of length `n - k` maximizes edge picks." },
+  "mcq-pat-10": { correctIndex: 1, explanation: "Fast (+2) and slow (+1) pointers detect loops in O(1) space." },
+  "mcq-pat-11": { correctIndex: 0, explanation: "Water height is bottlenecked by the shorter wall, so keeping the shorter wall cannot yield higher area at smaller width." },
+
+  // 12. Exception Handling & Advanced Collections
+  "mcq-adv-01": { correctIndex: 1, explanation: "`RuntimeException` and `Error` subclasses are unchecked; all other `Exception` subclasses are checked." },
+  "mcq-adv-02": { correctIndex: 1, explanation: "Classes implementing `java.lang.AutoCloseable` (or `Closeable`) automatically invoke `close()` at block exit." },
+  "mcq-adv-03": { correctIndex: 1, explanation: "`finally` executes on normal completion, caught exceptions, uncaught exceptions, or `return` statements." },
+  "mcq-adv-04": { correctIndex: 1, explanation: "`Comparable` is implemented by the entity for one natural ordering; `Comparator` provides external/flexible orderings." },
+  "mcq-adv-05": { correctIndex: 1, explanation: "`Collections.reverse(list)` swaps elements from ends inward in O(n)." },
+  "mcq-adv-06": { correctIndex: 1, explanation: "Direct subclasses of `Exception` are checked and must be caught or declared via `throws`." },
+  "mcq-adv-07": { correctIndex: 1, explanation: "`Collections.unmodifiableList` wraps the source list as a read-only view rather than copying it (`List.copyOf` copies)." },
+  "mcq-adv-08": { correctIndex: 1, explanation: "Chaining `Integer.compare` avoids overflow and enforces primary descending / secondary ascending ties." },
+  "mcq-adv-09": { correctIndex: 1, explanation: "`throw` actively throws an exception object inside code; `throws` sits in a method declaration header." },
+  "mcq-adv-10": { correctIndex: 1, explanation: "Binary search with a Comparator assumes the list was previously sorted using that same Comparator." },
+  "mcq-adv-11": { correctIndex: 1, explanation: "`Collections.frequency(c, o)` counts matching occurrences via `.equals()`." }
+};

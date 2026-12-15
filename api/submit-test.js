@@ -13,10 +13,11 @@ export default async function handler(req, res) {
   try {
     const authHeader = req.headers.authorization || "";
     const authToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-    const { testId, answers, timeSpentSeconds, autoSubmitted } = req.body || {};
+    const { testId, attemptId, answers, timeSpentSeconds, autoSubmitted } = req.body || {};
 
     const result = await evaluatePracticeTestSubmission({
       testId,
+      attemptId,
       answers,
       timeSpentSeconds,
       autoSubmitted,

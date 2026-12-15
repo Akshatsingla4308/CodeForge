@@ -64,7 +64,15 @@ export const BookmarksPage = ({ questions = [] }) => {
                 </div>
 
                 <p className="problem-card-desc">
-                  <FormattedInlineText text={question.description} />
+                  {question.description ? (
+                    <FormattedInlineText text={question.description} />
+                  ) : (
+                    <span>
+                      {question.topicName}
+                      {question.subtopic ? ` · ${question.subtopic}` : ""} &middot;{" "}
+                      {question.marks || 5} marks
+                    </span>
+                  )}
                 </p>
 
                 {isEditing ? (

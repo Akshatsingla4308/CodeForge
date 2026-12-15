@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle2, ChevronRight, Lock } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
-import { initialQuestions } from "../data/publicQuestions";
+import { CATALOG_META } from "../data/catalogMeta";
 import { LANGUAGES, TOPICS } from "../data/curriculum";
 import { LanguageLogo } from "./ui/LanguageLogo";
 import { Button } from "./ui/Button";
@@ -58,7 +58,7 @@ export const LandingPage = ({ questions = [] }) => {
   const [previewTab, setPreviewTab] = useState("java");
 
   const safeQuestions =
-    Array.isArray(questions) && questions.length > 0 ? questions : initialQuestions;
+    Array.isArray(questions) && questions.length > 0 ? questions : CATALOG_META;
 
   // Pick 3 varied showcase problems across different topics (not repeating the preview problem)
   const featuredProblems = useMemo(() => {

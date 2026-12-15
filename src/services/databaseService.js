@@ -4,9 +4,10 @@
 // ==============================================================================
 
 import { supabase, isSupabaseConfigured } from "../lib/supabaseClient";
-import { LANGUAGES, TOPICS } from "../data/curriculum";
-import { PUBLIC_QUESTIONS } from "../data/publicQuestions";
+import { LANGUAGES, TOPICS, resolveSubtopicHint, resolveTopicId } from "../data/curriculum";
+import { CATALOG_META } from "../data/catalogMeta";
 import { PRACTICE_TESTS, getPracticeTestById } from "../data/practiceTests";
+import { EXAM_BLUEPRINTS, EXAM_BLUEPRINT_MAP } from "../data/examBlueprints";
 
 const localKey = (userId, suffix) => `codeforge_v2_${suffix}_${userId || "anon"}`;
 
@@ -27,102 +28,105 @@ function writeLocalJson(key, value) {
   }
 }
 
+const META_MAP = Object.fromEntries(CATALOG_META.map((q) => [q.id, q]));
+let catalogCacheKey = null;
+let catalogCachePromise = null;
+
 export async function fetchCurriculumAndQuestions(localCustomQuestions = []) {
+  const customNormalized = (localCustomQuestions || []).map((q) => {
+    const tid = resolveTopicId(q.topicId);
+    return {
+      ...q,
+      topicId: tid,
+      topicName: TOPICS.find((t) => t.id === tid)?.name || q.topicName || "General",
+      subtopic: q.subtopic || resolveSubtopicHint(q.topicId) || "Core"
+    };
+  });
+
   if (!isSupabaseConfigured || !supabase) {
     return {
       backendMode: "local_preview",
       languages: LANGUAGES,
       topics: TOPICS,
-      questions: [...localCustomQuestions, ...PUBLIC_QUESTIONS]
+      questions: [...customNormalized, ...CATALOG_META]
     };
   }
 
   try {
     const { data: sessionData } = await supabase.auth.getSession();
-    const isAuthenticated = Boolean(sessionData?.session?.user);
+    const userId = sessionData?.session?.user?.id || "anon";
 
-    const [{ data: langs }, { data: topics }] = await Promise.all([
-      supabase.from("languages").select("*").eq("is_active", true).order("sort_order"),
-      supabase.from("topics").select("*").order("sort_order")
-    ]);
-
-    if (!isAuthenticated) {
+    if (userId === "anon") {
       return {
         backendMode: "supabase_anon",
-        languages: langs?.length ? langs.map(mapLanguageRow) : LANGUAGES,
-        topics: topics?.length ? topics.map(mapTopicRow) : TOPICS,
-        questions: [...localCustomQuestions, ...PUBLIC_QUESTIONS]
+        languages: LANGUAGES,
+        topics: TOPICS,
+        questions: [...customNormalized, ...CATALOG_META]
       };
     }
 
-    const [{ data: questions }, { data: pubCases }] = await Promise.all([
-      supabase.from("questions").select("*").eq("is_published", true).order("created_at", { ascending: false }),
-      supabase.from("test_cases").select("id, question_id, stdin, display_input, expected_output, explanation, sort_order").eq("is_hidden", false).order("sort_order")
-    ]);
-
-    if (!questions?.length) {
-      return {
-        backendMode: "supabase_empty_seed",
-        languages: langs?.length ? langs.map(mapLanguageRow) : LANGUAGES,
-        topics: topics?.length ? topics.map(mapTopicRow) : TOPICS,
-        questions: [...localCustomQuestions, ...PUBLIC_QUESTIONS]
-      };
+    const nextKey = `${userId}:${customNormalized.map((q) => q.id).join(",")}`;
+    if (catalogCacheKey === nextKey && catalogCachePromise) {
+      return await catalogCachePromise;
     }
 
-    const casesByQ = (pubCases || []).reduce((acc, tc) => {
-      if (!acc[tc.question_id]) acc[tc.question_id] = [];
-      acc[tc.question_id].push({
-        id: tc.id,
-        stdin: tc.stdin,
-        displayInput: tc.display_input || tc.stdin,
-        expectedOutput: tc.expected_output,
-        explanation: tc.explanation
+    catalogCacheKey = nextKey;
+    catalogCachePromise = (async () => {
+      const [{ data: langs }, { data: topics }, { data: questions }] = await Promise.all([
+        supabase.from("languages").select("id, name, slug, judge0_id, version_label, description, is_active, sort_order").eq("is_active", true).order("sort_order"),
+        supabase.from("topics").select("id, language_id, name, slug, description, sort_order").order("sort_order"),
+        supabase.from("questions").select("id, title, language_id, topic_id, difficulty, marks").eq("is_published", true).order("created_at", { ascending: false })
+      ]);
+
+      const mergedTopics =
+        topics?.length && topics.some((t) => t.id === "java-functions-recursion")
+          ? topics.map(mapTopicRow)
+          : TOPICS;
+
+      if (!questions?.length) {
+        return {
+          backendMode: "supabase_empty_seed",
+          languages: langs?.length ? langs.map(mapLanguageRow) : LANGUAGES,
+          topics: mergedTopics,
+          questions: [...customNormalized, ...CATALOG_META]
+        };
+      }
+
+      const langMap = Object.fromEntries((langs || []).map((l) => [l.id, l]));
+      const topicMap = Object.fromEntries(mergedTopics.map((t) => [t.id, t]));
+
+      const mappedQuestions = questions.map((q) => {
+        const normalizedTid = resolveTopicId(q.topic_id);
+        const meta = META_MAP[q.id];
+        return {
+          id: q.id,
+          title: q.title,
+          languageId: q.language_id,
+          language: langMap[q.language_id]?.name || meta?.language || "Java",
+          topicId: normalizedTid,
+          topicName: topicMap[normalizedTid]?.name || meta?.topicName || "General",
+          subtopic: meta?.subtopic || resolveSubtopicHint(q.topic_id) || topicMap[normalizedTid]?.name || "Core",
+          difficulty: q.difficulty,
+          marks: q.marks || 5
+        };
       });
-      return acc;
-    }, {});
 
-    const langMap = Object.fromEntries((langs || []).map((l) => [l.id, l]));
-    const topicMap = Object.fromEntries((topics || []).map((t) => [t.id, t]));
+      return {
+        backendMode: "supabase",
+        languages: langs?.length ? langs.map(mapLanguageRow) : LANGUAGES,
+        topics: mergedTopics,
+        questions: [...customNormalized, ...mappedQuestions]
+      };
+    })();
 
-    const mappedQuestions = questions.map((q) => ({
-      id: q.id,
-      title: q.title,
-      languageId: q.language_id,
-      language: langMap[q.language_id]?.name || "Java",
-      topicId: q.topic_id,
-      topicName: topicMap[q.topic_id]?.name || "General",
-      difficulty: q.difficulty,
-      marks: q.marks,
-      driverMode: q.driver_mode,
-      description: q.description,
-      inputFormat: q.input_format,
-      outputFormat: q.output_format,
-      constraints: q.constraints,
-      sampleInput: q.sample_input,
-      sampleOutput: q.sample_output,
-      expectedOutput: q.sample_output,
-      sampleExplanation: q.sample_explanation,
-      functionSignature: q.function_signature,
-      starterCode: q.starter_code,
-      starterCodes: q.starter_codes || {},
-      lockedHeader: q.locked_header,
-      lockedFooter: q.locked_footer,
-      hints: Array.isArray(q.hints) ? q.hints : [],
-      publicTestCases: casesByQ[q.id] || []
-    }));
-
-    return {
-      backendMode: "supabase",
-      languages: langs?.length ? langs.map(mapLanguageRow) : LANGUAGES,
-      topics: topics?.length ? topics.map(mapTopicRow) : TOPICS,
-      questions: mappedQuestions
-    };
+    return await catalogCachePromise;
   } catch {
+    catalogCachePromise = null;
     return {
       backendMode: "supabase_error",
       languages: LANGUAGES,
       topics: TOPICS,
-      questions: [...localCustomQuestions, ...PUBLIC_QUESTIONS]
+      questions: [...customNormalized, ...CATALOG_META]
     };
   }
 }
@@ -144,12 +148,15 @@ function mapLanguageRow(row) {
 }
 
 function mapTopicRow(row) {
+  const local = TOPICS.find((t) => t.id === row.id);
   return {
     id: row.id,
     languageId: row.language_id,
     name: row.name,
     slug: row.slug,
     description: row.description,
+    icon: row.icon || local?.icon || "code",
+    difficultyRange: row.difficulty_range || local?.difficultyRange || "Easy - Hard",
     sortOrder: row.sort_order
   };
 }
@@ -213,7 +220,15 @@ export async function fetchUserWorkspaceData(userId) {
     testAttempts: (taRes.data || []).map((t) => ({
       id: t.id,
       testId: t.test_id,
-      testTitle: getPracticeTestById(t.test_id)?.title || t.test_id,
+      blueprintId: t.breakdown?.blueprintId || t.test_id,
+      testTitle:
+        t.breakdown?.testTitle ||
+        EXAM_BLUEPRINT_MAP[t.breakdown?.blueprintId]?.title ||
+        getPracticeTestById(t.test_id)?.title ||
+        EXAM_BLUEPRINT_MAP[t.test_id]?.title ||
+        t.test_id,
+      mode: t.breakdown?.mode || getPracticeTestById(t.test_id)?.mode || "ce_style",
+      isGenerated: Boolean(t.breakdown?.isGenerated),
       status: t.status,
       startedAt: t.started_at,
       submittedAt: t.submitted_at,
@@ -424,3 +439,62 @@ export async function fetchPracticeTestsCatalog() {
     return PRACTICE_TESTS;
   }
 }
+
+async function buildApiHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      // Ignore header resolution error
+    }
+  }
+  return headers;
+}
+
+function getExamsApiUrl() {
+  const apiBase = (import.meta.env.VITE_EXECUTION_API_URL || "/api").replace(/\/+$/, "");
+  return apiBase.endsWith("/api") || apiBase.includes("/functions/v1")
+    ? `${apiBase}/exams`
+    : `${apiBase}/api/exams`;
+}
+
+export async function startGeneratedExam(blueprintId, config = {}) {
+  const headers = await buildApiHeaders();
+  const res = await fetch(getExamsApiUrl(), {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ action: "start", blueprintId, config })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Unable to generate examination.");
+  return data;
+}
+
+export async function loadGeneratedExamAttempt(attemptId) {
+  const headers = await buildApiHeaders();
+  const res = await fetch(`${getExamsApiUrl()}?attemptId=${encodeURIComponent(attemptId)}`, {
+    method: "GET",
+    headers
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Unable to load active examination.");
+  return data;
+}
+
+export async function saveGeneratedExamDraft(attemptId, answers) {
+  try {
+    const headers = await buildApiHeaders();
+    await fetch(getExamsApiUrl(), {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ action: "draft", attemptId, answers })
+    });
+  } catch {
+    // Non-blocking background draft sync
+  }
+}
+
+export { EXAM_BLUEPRINTS };

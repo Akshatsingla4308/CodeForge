@@ -86,7 +86,7 @@ describe("Premium Corbel-Inspired Analytics UI Components", () => {
     await waitFor(() => {
       expect(screen.getByText(/Akshat Singla/i)).toBeInTheDocument();
       expect(screen.getByText(/no submissions recorded yet/i)).toBeInTheDocument();
-      expect(screen.getByText(/ready for your first submission/i)).toBeInTheDocument();
+      expect(screen.getByText(/start first problem/i)).toBeInTheDocument();
     });
   });
 

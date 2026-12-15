@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import {
   Clock,
   CheckCircle2,
@@ -10,7 +10,11 @@ import {
   ClipboardCheck
 } from "lucide-react";
 import { getPracticeTestById } from "../data/practiceTests";
-import { getPublicQuestionById } from "../data/publicQuestions";
+import { isQuestionHydrated, loadQuestionDetail } from "../data/questionLoader";
+import {
+  loadGeneratedExamAttempt,
+  saveGeneratedExamDraft
+} from "../services/databaseService";
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
 import { runPublicTestCases, submitPracticeTestAttempt } from "../services/executionApi";
@@ -18,7 +22,7 @@ import { CodeEditorPanel } from "./CodeEditorPanel";
 import { TestCaseResultsPanel } from "./TestCaseResultsPanel";
 import { ConfirmModal } from "./ui/ConfirmModal";
 import { FormattedInlineText } from "../utils/formatText";
-import { Select } from "./ui/Input";
+import { SkeletonLoader } from "./ui/SkeletonLoader";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 
@@ -30,280 +34,364 @@ function formatClock(totalSeconds) {
 }
 
 export const PracticeTestRunner = ({ questions = [] }) => {
-  const { testId } = useParams();
+  const { testId, attemptId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const recordTestAttempt = useAppStore((s) => s.recordTestAttempt);
+  const loadWorkspaceData = useAppStore((s) => s.loadWorkspaceData);
   const addToast = useAppStore((s) => s.addToast);
 
-  const test = useMemo(() => getPracticeTestById(testId), [testId]);
+  const staticTest = useMemo(() => (testId ? getPracticeTestById(testId) : null), [testId]);
 
-  if (!test) {
-    return (
-      <div className="problems-page-container">
-        <p style={{ color: "var(--text-muted)" }}>Practice test not found.</p>
-        <Link to="/tests" className="btn-secondary" style={{ width: "fit-content" }}>
-          Back to Practice Tests
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <PracticeTestRunnerInner
-      key={test.id}
-      test={test}
-      questions={questions}
-      user={user}
-      recordTestAttempt={recordTestAttempt}
-      addToast={addToast}
-      navigate={navigate}
-    />
-  );
-};
-
-function buildInitialTestAnswers(test, questions) {
-  const init = {};
-  test.questions.forEach((tq) => {
-    if (tq.questionType === "coding") {
-      const qObj =
-        questions.find((q) => q.id === tq.questionId) ||
-        getPublicQuestionById(tq.questionId);
-      init[tq.id] = { code: qObj?.starterCode || "", saved: false };
-    } else {
-      init[tq.id] = { selectedOptionIndex: null, saved: false };
+  const [examState, setExamState] = useState(() => {
+    if (attemptId && location.state?.examPayload) {
+      return location.state.examPayload;
     }
+    return staticTest ? { ...staticTest, items: staticTest.questions } : null;
   });
-  return init;
-}
+  const [loadingExam, setLoadingExam] = useState(() => Boolean(attemptId && !location.state?.examPayload));
+  const [loadError, setLoadError] = useState("");
+  const [started, setStarted] = useState(() => Boolean(attemptId));
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [timeLeft, setTimeLeft] = useState(() =>
+    examState?.remainingSeconds != null
+      ? examState.remainingSeconds
+      : (examState?.durationMinutes || 45) * 60
+  );
+  const [sampleResults, setSampleResults] = useState({});
+  const [runningSample, setRunningSample] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
-const PracticeTestRunnerInner = ({
-  test,
-  questions,
-  user,
-  recordTestAttempt,
-  addToast,
-  navigate
-}) => {
-  const [hasStarted, setHasStarted] = useState(false);
-  const [configuredMinutes, setConfiguredMinutes] = useState(test.durationMinutes || 45);
-  const [remainingSeconds, setRemainingSeconds] = useState((test.durationMinutes || 45) * 60);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [answers, setAnswers] = useState(() => buildInitialTestAnswers(test, questions));
-  const [runResultByQ, setRunResultByQ] = useState({});
-  const [execError, setExecError] = useState("");
-  const [isRunningCode, setIsRunningCode] = useState(false);
-  const [isSubmittingExam, setIsSubmittingExam] = useState(false);
-  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
-
+  const hydratedRef = useRef({});
   const autoSubmittedRef = useRef(false);
-  const abortRef = useRef(null);
+  const draftSyncTimerRef = useRef(null);
 
-  const performExamSubmission = useCallback(
-    async (isAuto = false) => {
-      if (!test || isSubmittingExam) return;
-      setIsSubmittingExam(true);
-      setConfirmSubmitOpen(false);
+  const draftStorageKey = attemptId ? `cf_exam_draft_${attemptId}` : `cf_exam_draft_${testId}`;
+  const hydratedAttemptRef = useRef("");
 
-      const totalAllocated = configuredMinutes * 60;
-      const timeSpentSeconds = Math.max(0, totalAllocated - remainingSeconds);
+  // Fetch immutable server-generated attempt when arriving directly or reloading page
+  useEffect(() => {
+    if (!attemptId || hydratedAttemptRef.current === attemptId) return;
+    let active = true;
 
-      const res = await submitPracticeTestAttempt({
-        testId: test.id,
-        answers,
-        timeSpentSeconds,
-        autoSubmitted: isAuto
-      });
+    async function hydrateFromServer() {
+      try {
+        const data = await loadGeneratedExamAttempt(attemptId);
+        if (!active) return;
+        hydratedAttemptRef.current = attemptId;
 
-      setIsSubmittingExam(false);
+        if (data.isSubmitted && data.result) {
+          navigate(`/results/${attemptId}`, {
+            replace: true,
+            state: { attempt: data.result }
+          });
+          return;
+        }
 
-      if (!res.ok) {
-        addToast(res.message || "Failed to score test. Please try again.", "error");
-        autoSubmittedRef.current = false;
-        return;
+        setExamState(data);
+        setTimeLeft(
+          typeof data.remainingSeconds === "number"
+            ? data.remainingSeconds
+            : (data.durationMinutes || 45) * 60
+        );
+        setStarted(true);
+
+        // Merge local draft answers over server draft answers without discarding edits
+        let localSaved = {};
+        try {
+          const raw = localStorage.getItem(draftStorageKey);
+          if (raw) localSaved = JSON.parse(raw);
+        } catch {
+          localSaved = {};
+        }
+
+        setAnswers((prev) => {
+          const merged = { ...(data.draftAnswers || {}), ...localSaved, ...prev };
+          for (const item of data.items || []) {
+            if (item.questionType === "coding" && !merged[item.id]) {
+              merged[item.id] = { code: item.starterCode || "", saved: false };
+            }
+          }
+          return merged;
+        });
+        setLoadingExam(false);
+      } catch (err) {
+        if (!active) return;
+        setLoadError(err?.message || "Unable to restore active exam attempt.");
+        setLoadingExam(false);
       }
+    }
 
-      const savedAttempt = await recordTestAttempt(user?.id, res.data);
-      addToast(
-        isAuto
-          ? "Time is up — your test was submitted automatically."
-          : `Test submitted: ${savedAttempt.earnedMarks}/${savedAttempt.totalMarks} marks`,
-        "success"
-      );
-      navigate(`/results/${savedAttempt.id}`, { state: { attempt: savedAttempt } });
+    hydrateFromServer();
+    return () => {
+      active = false;
+    };
+  }, [attemptId, draftStorageKey, navigate]);
+
+  // Static legacy test initializer + coding question hydration
+  const [hydratedStaticQuestions, setHydratedStaticQuestions] = useState({});
+  useEffect(() => {
+    const items = examState?.items || [];
+    if (!items.length) return;
+    let active = true;
+
+    const codingIdsToLoad = items
+      .filter((it) => it.questionType === "coding" && it.questionId && !isQuestionHydrated(it))
+      .map((it) => it.questionId);
+
+    if (codingIdsToLoad.length > 0) {
+      Promise.all(
+        codingIdsToLoad.map((qid) =>
+          loadQuestionDetail(qid, questions.find((q) => q.id === qid) || null)
+        )
+      ).then((loadedList) => {
+        if (!active) return;
+        const map = {};
+        for (const qObj of loadedList) {
+          if (qObj?.id) map[qObj.id] = qObj;
+        }
+        setHydratedStaticQuestions((prev) => ({ ...prev, ...map }));
+        setAnswers((prev) => {
+          const next = { ...prev };
+          for (const item of items) {
+            if (item.questionType === "coding" && !next[item.id]?.code && map[item.questionId]?.starterCode) {
+              next[item.id] = { code: map[item.questionId].starterCode, saved: false };
+            }
+          }
+          return next;
+        });
+      });
+    } else if (!attemptId && Object.keys(hydratedRef.current).length === 0) {
+      const init = {};
+      for (const it of items) {
+        if (it.questionType === "coding") {
+          init[it.id] = { code: it.starterCode || "", saved: false };
+        }
+      }
+      setAnswers((prev) => ({ ...init, ...prev }));
+      hydratedRef.current.done = true;
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [examState?.items, questions, attemptId]);
+
+  // Persist drafts to localStorage + debounce sync for generated attempts
+  useEffect(() => {
+    if (!started || Object.keys(answers).length === 0) return;
+    try {
+      localStorage.setItem(draftStorageKey, JSON.stringify(answers));
+    } catch {
+      // ignore quota
+    }
+    if (attemptId) {
+      clearTimeout(draftSyncTimerRef.current);
+      draftSyncTimerRef.current = setTimeout(() => {
+        saveGeneratedExamDraft(attemptId, answers);
+      }, 2200);
+    }
+    return () => clearTimeout(draftSyncTimerRef.current);
+  }, [answers, started, draftStorageKey, attemptId]);
+
+  const handleFinalSubmit = useCallback(
+    async (isAuto = false) => {
+      if (!examState || submitting) return;
+      setSubmitting(true);
+      setConfirmOpen(false);
+      try {
+        const totalSecs = (examState.durationMinutes || 45) * 60;
+        const spent = Math.max(0, totalSecs - timeLeft);
+        const res = await submitPracticeTestAttempt({
+          testId: examState.blueprintId || examState.testId || examState.id,
+          attemptId: attemptId || "",
+          answers,
+          timeSpentSeconds: spent,
+          autoSubmitted: isAuto
+        });
+        if (!res?.ok || !res.data) {
+          throw new Error(res?.message || "Failed to evaluate test submission.");
+        }
+        const result = res.data;
+
+        try {
+          localStorage.removeItem(draftStorageKey);
+        } catch {
+          // ignore
+        }
+
+        if (attemptId && user?.id) {
+          await loadWorkspaceData(user.id, { force: true });
+        } else {
+          await recordTestAttempt(user?.id, result);
+        }
+
+        addToast(
+          isAuto ? "Time expired. Test submitted automatically." : "Test submitted and scored.",
+          "success"
+        );
+        navigate(`/results/${result.id || attemptId || "latest"}`, {
+          replace: true,
+          state: { attempt: result }
+        });
+      } catch (err) {
+        addToast(err.message || "Failed to evaluate test submission.", "error");
+        setSubmitting(false);
+      }
     },
     [
-      test,
-      isSubmittingExam,
-      configuredMinutes,
-      remainingSeconds,
+      examState,
+      submitting,
+      timeLeft,
       answers,
+      attemptId,
+      draftStorageKey,
+      user,
+      loadWorkspaceData,
       recordTestAttempt,
-      user?.id,
       addToast,
       navigate
     ]
   );
 
+  // Live exam countdown timer
   useEffect(() => {
-    if (!hasStarted || isSubmittingExam) return undefined;
-    const interval = setInterval(() => {
-      setRemainingSeconds((prev) => {
+    if (!started || !examState || submitting) return;
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
         if (prev <= 1) {
-          clearInterval(interval);
+          clearInterval(timer);
           if (!autoSubmittedRef.current) {
             autoSubmittedRef.current = true;
-            performExamSubmission(true);
+            handleFinalSubmit(true);
           }
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
-    return () => clearInterval(interval);
-  }, [hasStarted, isSubmittingExam, performExamSubmission]);
+    return () => clearInterval(timer);
+  }, [started, examState, submitting, handleFinalSubmit]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  const items = examState?.items || [];
+  const currentItem = items[activeIndex];
 
-  const currentItem = test.questions[currentIdx];
-  const currentCodingQuestion =
-    currentItem?.questionType === "coding"
-      ? questions.find((q) => q.id === currentItem.questionId) ||
-        getPublicQuestionById(currentItem.questionId)
-      : null;
+  const resolveItemQuestionObj = useCallback(
+    (item) => {
+      if (!item || item.questionType !== "coding") return null;
+      if (isQuestionHydrated(item)) return item;
+      if (hydratedStaticQuestions[item.questionId]) return hydratedStaticQuestions[item.questionId];
+      const fromList = questions.find((q) => q.id === item.questionId);
+      return isQuestionHydrated(fromList) ? fromList : null;
+    },
+    [hydratedStaticQuestions, questions]
+  );
 
-  const currentAnswer = answers[currentItem?.id] || {};
-  const isLowTime = remainingSeconds <= 300;
+  const currentCodingQuestion = useMemo(
+    () => resolveItemQuestionObj(currentItem),
+    [resolveItemQuestionObj, currentItem]
+  );
 
-  const isQuestionAnswered = (tq) => {
-    const a = answers[tq.id];
+  const isItemAnswered = (item) => {
+    const a = answers[item.id];
     if (!a) return false;
-    if (tq.questionType === "mcq") return typeof a.selectedOptionIndex === "number";
-    return Boolean(a.saved);
+    if (item.questionType === "mcq") return typeof a.selectedOptionIndex === "number";
+    const starter = resolveItemQuestionObj(item)?.starterCode || "";
+    return Boolean(a.code && a.code.trim() && a.code.trim() !== starter.trim());
   };
 
-  const answeredCount = test.questions.filter(isQuestionAnswered).length;
-
-  const handleSaveCurrentAnswer = () => {
-    setAnswers((prev) => ({
-      ...prev,
-      [currentItem.id]: {
-        ...prev[currentItem.id],
-        saved: true
-      }
-    }));
-    addToast(`Question ${currentIdx + 1} saved`, "success", 2000);
-  };
+  const answeredCount = items.filter(isItemAnswered).length;
 
   const handleRunCodingSample = async () => {
-    if (!currentCodingQuestion) return;
-    const code = currentAnswer.code || "";
-    if (!code.trim()) {
-      setExecError("Write your solution before running.");
-      return;
-    }
-
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setIsRunningCode(true);
-    setExecError("");
-    const res = await runPublicTestCases(
-      {
+    if (!currentItem || !currentCodingQuestion) return;
+    setRunningSample(true);
+    try {
+      const code = answers[currentItem.id]?.code ?? currentCodingQuestion.starterCode ?? "";
+      const res = await runPublicTestCases({
         questionId: currentCodingQuestion.id,
-        language: test.language || "Java",
+        language: examState.language || currentCodingQuestion.language || "Java",
         code
-      },
-      controller.signal
-    );
-    setIsRunningCode(false);
-
-    if (!res.ok) {
-      if (!res.cancelled) setExecError(res.message);
-      return;
+      });
+      if (!res?.ok) {
+        throw new Error(res?.message || "Sample execution failed.");
+      }
+      setSampleResults((prev) => ({ ...prev, [currentItem.id]: res.data }));
+    } catch (err) {
+      addToast(err.message || "Sample execution failed.", "error");
+    } finally {
+      setRunningSample(false);
     }
-    setRunResultByQ((prev) => ({ ...prev, [currentItem.id]: res.data }));
   };
 
-  // Pre-Test Overview Screen
-  if (!hasStarted) {
-    const mcqCount = test.questions.filter((q) => q.questionType === "mcq").length;
-    const codingCount = test.questions.filter((q) => q.questionType === "coding").length;
+  if (loadingExam) {
+    return (
+      <div className="problems-page-container" style={{ padding: "24px" }}>
+        <SkeletonLoader rows={4} height="96px" />
+      </div>
+    );
+  }
+
+  if (loadError || !examState) {
+    return (
+      <div className="problems-page-container">
+        <div className="cf-panel" style={{ padding: "2rem" }}>
+          <h1 style={{ fontSize: "1.15rem", fontWeight: 600 }}>
+            {loadError ? "Unable to Load Test" : "Practice Test Not Found"}
+          </h1>
+          <p style={{ color: "var(--text-muted)", marginTop: "0.4rem" }}>
+            {loadError || "Choose any practice test mode to begin a new attempt."}
+          </p>
+          <Link to="/tests" className="btn-primary cf-btn-sm" style={{ marginTop: "1rem" }}>
+            Back to Practice Tests
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Instructions Screen for non-started static mocks
+  if (!started) {
+    const mcqTotal = items.filter((q) => q.questionType === "mcq").length;
+    const codingTotal = items.filter((q) => q.questionType === "coding").length;
 
     return (
       <div className="problems-page-container" style={{ maxWidth: "780px" }}>
         <Link to="/tests" className="btn-secondary cf-btn-sm" style={{ width: "fit-content" }}>
-          <ArrowLeft size={14} /> Practice Tests
+          <ArrowLeft size={14} aria-hidden="true" /> Practice Tests
         </Link>
 
-        <div className="cf-panel cf-test-intro-card">
-          <div className="cf-test-card-top">
-            <span className="cf-test-mode-label">{test.modeLabel}</span>
-            <Badge tone="lang">{test.totalMarks} Total Marks</Badge>
+        <div className="cf-panel" style={{ padding: "2rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", marginBottom: "0.65rem" }}>
+            <Badge tone="lang">{examState.modeLabel || examState.mode}</Badge>
+            <Badge>{examState.totalMarks} Total Marks</Badge>
+            <Badge>{examState.durationMinutes} Minutes</Badge>
           </div>
 
-          <h1 className="cf-test-intro-title">{test.title}</h1>
-          <p className="cf-test-intro-desc">{test.description}</p>
+          <h1 className="cf-test-intro-title">{examState.title}</h1>
+          <p className="cf-test-intro-desc">{examState.description}</p>
 
-          <div className="exam-summary-grid">
-            <div className="profile-stat-box">
-              <span className="profile-stat-num">{mcqCount}</span>
-              <span className="profile-stat-lbl">Multiple Choice</span>
+          <div className="cf-test-summary-strip">
+            <div>
+              <strong>{mcqTotal} MCQs</strong> &middot; {codingTotal} Coding Questions
             </div>
-            <div className="profile-stat-box">
-              <span className="profile-stat-num">{codingCount}</span>
-              <span className="profile-stat-lbl">Coding Problems</span>
-            </div>
-            <div className="profile-stat-box">
-              <span className="profile-stat-num">{test.totalMarks}</span>
-              <span className="profile-stat-lbl">Total Marks</span>
-            </div>
+            <div>Partial marking applies across hidden test cases</div>
           </div>
 
-          <div style={{ marginTop: "1.35rem" }}>
-            <h2 className="cf-test-inst-heading">Instructions</h2>
-            <ul className="instructions-list">
-              {test.instructions.map((inst, idx) => (
+          <div className="cf-instructions-block">
+            <h2>Before You Start</h2>
+            <ul>
+              {(examState.instructions || []).map((inst, idx) => (
                 <li key={idx}>{inst}</li>
               ))}
             </ul>
           </div>
 
-          <div className="cf-test-intro-footer">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
-              <label htmlFor="timer-config" className="form-label" style={{ marginBottom: 0 }}>
-                Duration
-              </label>
-              <Select
-                id="timer-config"
-                size="sm"
-                className="cf-filter-select"
-                value={configuredMinutes}
-                onChange={(e) => {
-                  const mins = Number(e.target.value);
-                  setConfiguredMinutes(mins);
-                  setRemainingSeconds(mins * 60);
-                }}
-              >
-                <option value={15}>15 minutes</option>
-                <option value={25}>25 minutes</option>
-                <option value={35}>35 minutes</option>
-                <option value={45}>45 minutes</option>
-                <option value={60}>60 minutes</option>
-              </Select>
-            </div>
-
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => {
-                setRemainingSeconds(configuredMinutes * 60);
-                setHasStarted(true);
-              }}
-            >
-              <Play size={15} aria-hidden="true" />
-              <span>Start Practice Test</span>
+          <div className="cf-test-start-actions">
+            <Button variant="primary" size="lg" onClick={() => setStarted(true)}>
+              <Play size={16} aria-hidden="true" /> Start Practice Test
             </Button>
           </div>
         </div>
@@ -311,229 +399,270 @@ const PracticeTestRunnerInner = ({
     );
   }
 
-  // Focused Active Test Workspace
   return (
-    <div className="workspace-layout">
+    <div className="exam-shell">
       <header className="exam-topbar">
-        <div className="cf-exam-topbar-left">
-          <Link to="/tests" className="ide-back-link">
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Exit</span>
-          </Link>
-          <span className="ide-divider-v" aria-hidden="true" />
-          <h1 className="cf-exam-title">{test.title}</h1>
+        <div className="exam-topbar-left">
+          <ClipboardCheck size={17} color="#f97316" aria-hidden="true" />
+          <span className="exam-title-truncate">{examState.title}</span>
         </div>
 
-        <div className="cf-exam-topbar-right">
-          <span className="cf-exam-progress-pill">
-            <ClipboardCheck size={13} aria-hidden="true" />
-            <span>
-              Answered: {answeredCount}/{test.questions.length}
-            </span>
-          </span>
-
-          <div
-            className={`exam-timer-pill ${isLowTime ? "timer-warning" : ""}`}
-            aria-label="Remaining time"
-          >
-            <Clock size={14} aria-hidden="true" />
-            <span>{formatClock(remainingSeconds)}</span>
+        <div className="exam-topbar-right">
+          <div className="exam-progress-pill">
+            {`Answered: ${answeredCount}/${items.length}`} &middot;{" "}
+            {examState.totalMarks} marks
           </div>
 
-          <button
-            type="button"
-            className="btn-primary cf-btn-sm"
-            disabled={isSubmittingExam}
-            onClick={() => setConfirmSubmitOpen(true)}
+          <div
+            className={`exam-timer ${timeLeft < 300 ? "warning" : ""}`}
+            aria-label="Remaining time"
+            aria-live="off"
           >
-            <Send size={13} />
-            <span>{isSubmittingExam ? "Scoring..." : "Submit"}</span>
-          </button>
+            <Clock size={14} aria-hidden="true" />
+            <span>{formatClock(timeLeft)}</span>
+          </div>
+
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={submitting}
+            onClick={() => setConfirmOpen(true)}
+          >
+            <Send size={13} aria-hidden="true" />{" "}
+            {submitting ? "Scoring..." : "Submit Test"}
+          </Button>
         </div>
       </header>
 
-      {/* Question Navigation Strip */}
-      <nav className="exam-nav-strip" aria-label="Question navigator">
-        {test.questions.map((tq, idx) => {
-          const isAns = isQuestionAnswered(tq);
-          const isCur = idx === currentIdx;
-          return (
-            <button
-              key={tq.id}
-              type="button"
-              className={`exam-q-pill ${isCur ? "current" : ""} ${isAns ? "answered" : ""}`}
-              onClick={() => {
-                setCurrentIdx(idx);
-                setExecError("");
-              }}
-            >
-              <span>Q{idx + 1}</span>
-              <span className="exam-q-type">
-                {tq.questionType === "mcq" ? "MCQ" : `${tq.marks}M`}
-              </span>
-              {isAns && <CheckCircle2 size={11} color="#22c55e" aria-hidden="true" />}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Active Question Content */}
-      {currentItem.questionType === "mcq" ? (
-        <div className="panel-card cf-mcq-card">
-          <div className="panel-header">
-            <span className="panel-header-title">
-              Question {currentIdx + 1} &middot; {currentItem.marks} Mark
-              {currentItem.marks === 1 ? "" : "s"}
-            </span>
-            <span className={`badge ${isQuestionAnswered(currentItem) ? "badge-easy" : "badge-soon"}`}>
-              {isQuestionAnswered(currentItem) ? "Answered" : "Unanswered"}
-            </span>
-          </div>
-
-          <div className="panel-body">
-            <h2 className="cf-mcq-prompt">{currentItem.mcqPrompt}</h2>
-
-            <div className="mcq-options-list" role="radiogroup" aria-label={currentItem.mcqPrompt}>
-              {(currentItem.mcqOptions || []).map((opt, oIdx) => {
-                const isSelected = currentAnswer.selectedOptionIndex === oIdx;
-                return (
-                  <button
-                    key={oIdx}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    className={`mcq-option-btn ${isSelected ? "selected" : ""}`}
-                    onClick={() =>
-                      setAnswers((prev) => ({
-                        ...prev,
-                        [currentItem.id]: { selectedOptionIndex: oIdx, saved: true }
-                      }))
-                    }
-                  >
-                    <span className="mcq-letter">{String.fromCharCode(65 + oIdx)}</span>
-                    <span>{opt}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="cf-mcq-actions">
-              <button
-                type="button"
-                className="btn-secondary cf-btn-sm"
-                disabled={currentIdx === 0}
-                onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-              >
-                Previous
-              </button>
-              <div style={{ display: "flex", gap: "0.5rem" }}>
+      <div className="exam-body">
+        <aside className="exam-nav-panel" aria-label="Question navigator">
+          <div className="exam-nav-title">Questions</div>
+          <div className="exam-q-grid">
+            {items.map((item, idx) => {
+              const answered = isItemAnswered(item);
+              const saved = Boolean(answers[item.id]?.saved);
+              const active = idx === activeIndex;
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  className="btn-secondary cf-btn-sm"
-                  onClick={handleSaveCurrentAnswer}
+                  onClick={() => setActiveIndex(idx)}
+                  className={`exam-q-btn ${active ? "active" : ""} ${
+                    answered ? "answered" : ""
+                  }`}
                 >
-                  <Save size={13} /> Save
+                  <span>
+                    Q{idx + 1} &middot; {item.questionType === "mcq" ? "MCQ" : "Code"}
+                  </span>
+                  <span style={{ fontSize: "0.7rem", opacity: 0.85 }}>
+                    {saved ? "Saved" : `${item.marks}m`}
+                  </span>
                 </button>
-                {currentIdx < test.questions.length - 1 && (
-                  <button
-                    type="button"
-                    className="btn-primary cf-btn-sm"
-                    onClick={() => setCurrentIdx((i) => i + 1)}
-                  >
-                    Next Question
-                  </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        <main className="exam-main-stage">
+          {currentItem?.questionType === "mcq" ? (
+            <div className="exam-mcq-card">
+              <div className="exam-q-header">
+                <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+                  <Badge tone="lang">Question {activeIndex + 1} &middot; MCQ</Badge>
+                  <Badge>{currentItem.marks} Mark{currentItem.marks === 1 ? "" : "s"}</Badge>
+                </div>
+              </div>
+
+              <h2 className="exam-mcq-prompt">
+                <FormattedInlineText text={currentItem.mcqPrompt} />
+              </h2>
+
+              <div className="exam-mcq-options" role="radiogroup" aria-label="Answer options">
+                {(currentItem.mcqOptions || []).map((opt, optIdx) => {
+                  const chosen = answers[currentItem.id]?.selectedOptionIndex === optIdx;
+                  return (
+                    <button
+                      key={optIdx}
+                      type="button"
+                      role="radio"
+                      aria-checked={chosen}
+                      className={`exam-mcq-option ${chosen ? "selected" : ""}`}
+                      onClick={() =>
+                        setAnswers((prev) => ({
+                          ...prev,
+                          [currentItem.id]: {
+                            ...prev[currentItem.id],
+                            selectedOptionIndex: optIdx,
+                            saved: true
+                          }
+                        }))
+                      }
+                    >
+                      <span className="exam-option-letter">
+                        {String.fromCharCode(65 + optIdx)}
+                      </span>
+                      <span className="exam-option-text">{opt}</span>
+                      {chosen && <CheckCircle2 size={16} color="#f97316" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="exam-stage-actions">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={activeIndex === 0}
+                  onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setAnswers((prev) => ({
+                      ...prev,
+                      [currentItem.id]: { ...prev[currentItem.id], saved: true }
+                    }));
+                    if (activeIndex < items.length - 1) setActiveIndex((i) => i + 1);
+                  }}
+                >
+                  <Save size={13} aria-hidden="true" />{" "}
+                  {activeIndex < items.length - 1 ? "Save & Next" : "Save Answer"}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="exam-coding-stage">
+              <div className="exam-coding-problem">
+                <div className="exam-q-header">
+                  <Badge tone="lang">
+                    Question {activeIndex + 1} &middot; Coding
+                  </Badge>
+                  <Badge>{currentItem?.marks} Marks</Badge>
+                </div>
+
+                {currentCodingQuestion ? (
+                  <>
+                    <h2 style={{ fontSize: "1.1rem", marginBottom: "0.6rem", color: "var(--text-main)" }}>
+                      {currentCodingQuestion.title}
+                    </h2>
+                    <div className="cf-desc-body" style={{ fontSize: "0.88rem" }}>
+                      <FormattedInlineText text={currentCodingQuestion.description} />
+                    </div>
+
+                    {currentCodingQuestion.constraints && (
+                      <div className="cf-constraints-box" style={{ marginTop: "0.75rem" }}>
+                        <div className="cf-section-label">Constraints</div>
+                        <p>{currentCodingQuestion.constraints}</p>
+                      </div>
+                    )}
+
+                    <div style={{ marginTop: "1rem", display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+                      {(currentCodingQuestion.publicTestCases || []).map((tc, i) => (
+                        <div key={i} className="sample-case-card">
+                          <div className="cf-sample-label">Sample Case {i + 1}</div>
+                          <div className="sample-case-grid">
+                            <div>
+                              <span className="sample-lbl">Input</span>
+                              <pre>{tc.displayInput || tc.stdin || "None"}</pre>
+                            </div>
+                            <div>
+                              <span className="sample-lbl">Expected</span>
+                              <pre>{tc.expectedOutput}</pre>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <SkeletonLoader rows={3} height="76px" />
+                )}
+              </div>
+
+              <div className="exam-coding-editor">
+                {currentCodingQuestion ? (
+                  <>
+                    <CodeEditorPanel
+                      question={currentCodingQuestion}
+                      language={examState.language || currentCodingQuestion.language || "Java"}
+                      code={answers[currentItem.id]?.code ?? currentCodingQuestion.starterCode ?? ""}
+                      onChange={(newVal) =>
+                        setAnswers((prev) => ({
+                          ...prev,
+                          [currentItem.id]: {
+                            ...prev[currentItem.id],
+                            code: newVal,
+                            saved: false
+                          }
+                        }))
+                      }
+                      onReset={() =>
+                        setAnswers((prev) => ({
+                          ...prev,
+                          [currentItem.id]: {
+                            code: currentCodingQuestion.starterCode || "",
+                            saved: false
+                          }
+                        }))
+                      }
+                    />
+
+                    <div className="exam-coding-toolbar">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={runningSample}
+                        onClick={handleRunCodingSample}
+                      >
+                        <Play size={13} aria-hidden="true" />{" "}
+                        {runningSample ? "Running..." : "Run Sample Cases"}
+                      </Button>
+
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          setAnswers((prev) => ({
+                            ...prev,
+                            [currentItem.id]: {
+                              ...prev[currentItem.id],
+                              saved: true
+                            }
+                          }));
+                          addToast(`Saved Question ${activeIndex + 1}`, "success", 1800);
+                          if (activeIndex < items.length - 1) setActiveIndex((i) => i + 1);
+                        }}
+                      >
+                        <Save size={13} aria-hidden="true" />{" "}
+                        {activeIndex < items.length - 1 ? "Save & Next" : "Save Answer"}
+                      </Button>
+                    </div>
+
+                    {sampleResults[currentItem.id] && (
+                      <div style={{ maxHeight: "200px", overflowY: "auto", borderTop: "1px solid var(--border)" }}>
+                        <TestCaseResultsPanel runResult={sampleResults[currentItem.id]} isRunning={false} />
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <SkeletonLoader rows={2} height="160px" />
                 )}
               </div>
             </div>
-          </div>
-        </div>
-      ) : (
-        <div className="workspace-panels-wide">
-          <div className="panel-card">
-            <div className="panel-header">
-              <span className="panel-header-title">
-                Q{currentIdx + 1}: {currentCodingQuestion?.title}
-              </span>
-              <span className="badge badge-lang">{currentItem.marks} Marks</span>
-            </div>
-            <div className="panel-body">
-              {currentCodingQuestion?.functionSignature && (
-                <code className="signature-pill">{currentCodingQuestion.functionSignature}</code>
-              )}
-              <p className="detail-text">
-                <FormattedInlineText text={currentCodingQuestion?.description} />
-              </p>
-              <div className="detail-block" style={{ marginBottom: 0 }}>
-                <div className="detail-label">Constraints</div>
-                <div className="code-box">
-                  {currentCodingQuestion?.constraints || "Standard constraints"}
-                </div>
-              </div>
-              {(currentCodingQuestion?.publicTestCases || []).map((tc, i) => (
-                <div key={i} className="sample-example-box" style={{ marginBottom: 0 }}>
-                  <div className="detail-label">Example {i + 1}</div>
-                  <pre className="code-box" style={{ marginTop: "0.3rem" }}>
-                    Input: {tc.displayInput || tc.stdin}
-                  </pre>
-                  <pre className="code-box" style={{ marginTop: "0.3rem" }}>
-                    Expected: {tc.expectedOutput}
-                  </pre>
-                </div>
-              ))}
-              <p className="cf-exam-partial-note">
-                Partial credit is awarded proportionally across hidden test cases. Click Save Answer
-                when ready.
-              </p>
-            </div>
-          </div>
-
-          <div className="panel-card">
-            <CodeEditorPanel
-              question={currentCodingQuestion}
-              language={test.language || "Java"}
-              supportedLanguages={[test.language || "Java"]}
-              code={currentAnswer.code ?? ""}
-              onChange={(val) =>
-                setAnswers((prev) => ({
-                  ...prev,
-                  [currentItem.id]: { ...prev[currentItem.id], code: val }
-                }))
-              }
-              onRun={handleRunCodingSample}
-              onSaveDraft={handleSaveCurrentAnswer}
-              saveButtonLabel={currentAnswer.saved ? "Saved" : "Save Answer"}
-              onReset={() => {
-                setAnswers((prev) => ({
-                  ...prev,
-                  [currentItem.id]: {
-                    code: currentCodingQuestion?.starterCode || "",
-                    saved: false
-                  }
-                }));
-              }}
-              isRunning={isRunningCode}
-              showSubmitButton={false}
-              editorHeight="300px"
-            />
-
-            <TestCaseResultsPanel
-              result={runResultByQ[currentItem.id] || null}
-              errorMsg={execError}
-              isRunning={isRunningCode}
-              onRetry={handleRunCodingSample}
-            />
-          </div>
-        </div>
-      )}
+          )}
+        </main>
+      </div>
 
       <ConfirmModal
-        isOpen={confirmSubmitOpen}
-        title="Submit practice test?"
-        message={`You have answered ${answeredCount} of ${test.questions.length} questions. Once submitted, your final score will be calculated.`}
+        isOpen={confirmOpen}
+        title="Submit Practice Test?"
+        message={`You have answered ${answeredCount} of ${items.length} questions (${items.length - answeredCount} unanswered). Final marks will be graded immediately across all test cases.`}
         confirmLabel="Submit Test"
-        isBusy={isSubmittingExam}
-        onConfirm={() => performExamSubmission(false)}
-        onCancel={() => setConfirmSubmitOpen(false)}
+        onConfirm={() => handleFinalSubmit(false)}
+        onCancel={() => setConfirmOpen(false)}
       />
     </div>
   );

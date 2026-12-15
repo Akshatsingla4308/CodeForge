@@ -28,6 +28,8 @@ import { DropdownMenu } from "./ui/DropdownMenu";
 import { FormattedInlineText } from "../utils/formatText";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
+import { SkeletonLoader } from "./ui/SkeletonLoader";
+import { isQuestionHydrated, loadQuestionDetail } from "../data/questionLoader";
 
 function resolveStarterCode(question, lang) {
   if (!question) return "";
@@ -71,18 +73,43 @@ export const ProblemWorkspace = ({
     return routeQuestionId || params.get("qid") || activeQuestionId || questions[0]?.id;
   }, [routeQuestionId, location.search, activeQuestionId, questions]);
 
-  const currentQuestion = useMemo(
+  const baseQuestion = useMemo(
     () => questions.find((q) => q.id === resolvedQuestionId) || questions[0] || null,
     [questions, resolvedQuestionId]
   );
 
+  const [hydratedQuestion, setHydratedQuestion] = useState(() =>
+    isQuestionHydrated(baseQuestion) ? baseQuestion : null
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!baseQuestion?.id) return;
+    if (isQuestionHydrated(baseQuestion) && Array.isArray(baseQuestion.publicTestCases)) {
+      return;
+    }
+    loadQuestionDetail(baseQuestion.id, baseQuestion).then((full) => {
+      if (active) setHydratedQuestion(full || baseQuestion);
+    });
+    return () => {
+      active = false;
+    };
+  }, [baseQuestion]);
+
+  const currentQuestion =
+    hydratedQuestion && baseQuestion && hydratedQuestion.id === baseQuestion.id
+      ? hydratedQuestion
+      : isQuestionHydrated(baseQuestion)
+      ? baseQuestion
+      : null;
+
   const supportedLanguages = useMemo(() => {
-    if (!currentQuestion) return ["Java"];
+    if (!currentQuestion) return [baseQuestion?.language || "Java"];
     if (currentQuestion.starterCodes && Object.keys(currentQuestion.starterCodes).length > 1) {
       return Object.keys(currentQuestion.starterCodes);
     }
     return [currentQuestion.language || "Java"];
-  }, [currentQuestion]);
+  }, [currentQuestion, baseQuestion?.language]);
 
   const [selectedLangOverride, setSelectedLangOverride] = useState(null);
 
@@ -97,15 +124,23 @@ export const ProblemWorkspace = ({
   }, [selectedLangOverride, supportedLanguages, location.search]);
 
   useEffect(() => {
-    if (currentQuestion?.id && typeof setActiveQuestionId === "function") {
-      setActiveQuestionId(currentQuestion.id);
+    if (baseQuestion?.id && typeof setActiveQuestionId === "function") {
+      setActiveQuestionId(baseQuestion.id);
     }
-  }, [currentQuestion?.id, setActiveQuestionId]);
+  }, [baseQuestion?.id, setActiveQuestionId]);
 
-  if (!currentQuestion) {
+  if (!baseQuestion) {
     return (
       <div className="problems-page-container">
         <p style={{ color: "var(--text-muted)" }}>No problem found.</p>
+      </div>
+    );
+  }
+
+  if (!currentQuestion) {
+    return (
+      <div className="problems-page-container" style={{ padding: "24px" }}>
+        <SkeletonLoader rows={3} height="110px" />
       </div>
     );
   }

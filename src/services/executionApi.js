@@ -88,14 +88,14 @@ export async function submitSolutionToJudge(
 }
 
 export async function submitPracticeTestAttempt(
-  { testId, answers, timeSpentSeconds, autoSubmitted = false },
+  { testId, attemptId = "", answers, timeSpentSeconds, autoSubmitted = false },
   signal
 ) {
   try {
     const headers = await getAuthHeaders();
     const { data } = await apiClient.post(
       getEndpoint("submit-test"),
-      { testId, answers, timeSpentSeconds, autoSubmitted },
+      { testId, attemptId, answers, timeSpentSeconds, autoSubmitted },
       { headers, signal, timeout: 90000 }
     );
     return { ok: true, data };

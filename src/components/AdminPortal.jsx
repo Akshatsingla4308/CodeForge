@@ -272,7 +272,7 @@ export const AdminPortal = ({
         </div>
 
         <div className="cf-row-list">
-          {questions.map((q) => (
+          {questions.slice(0, 40).map((q) => (
             <div key={q.id} className="dashboard-problem-item">
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", marginBottom: "0.25rem" }}>
@@ -280,7 +280,9 @@ export const AdminPortal = ({
                   <Badge>{q.difficulty}</Badge>
                 </div>
                 <div className="dashboard-problem-title">{q.title}</div>
-                <div className="dashboard-problem-desc">{q.description}</div>
+                <div className="dashboard-problem-desc">
+                  {q.description || `${q.topicName || "General"} · ${q.marks || 5} marks`}
+                </div>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexShrink: 0 }}>

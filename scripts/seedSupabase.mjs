@@ -1,6 +1,8 @@
 // ==============================================================================
 // Idempotent Supabase Database Seeder (via service_role REST API)
-// Run AFTER 001_initial_schema.sql and 002_rls_policies.sql are applied.
+// Safely consolidates topics, seeds 436+ verified coding problems + private keys,
+// seeds 8 blueprint anchor records into practice_tests, and populates v2 tables
+// (mcq_pool, mcq_pool_keys, exam_blueprints) when Migration 004 is applied.
 // Usage: node scripts/seedSupabase.mjs
 // ==============================================================================
 
@@ -11,7 +13,10 @@ import ws from "ws";
 import { LANGUAGES, TOPICS } from "../src/data/curriculum.js";
 import { PUBLIC_QUESTIONS } from "../src/data/publicQuestions.js";
 import { PRACTICE_TESTS } from "../src/data/practiceTests.js";
+import { EXAM_BLUEPRINTS } from "../src/data/examBlueprints.js";
+import { MCQ_POOL } from "../src/data/mcqPool.js";
 import { PRIVATE_QUESTION_SOLUTIONS, PRIVATE_TEST_MCQ_KEYS } from "../server/privateBank.js";
+import { MCQ_POOL_KEYS } from "../server/packs/mcqPoolKeys.js";
 
 function loadDotEnv() {
   const envPath = path.resolve(process.cwd(), ".env");
@@ -48,45 +53,90 @@ async function assertNoError(promise, label) {
   }
 }
 
+async function chunkedUpsert(table, rows, onConflict, chunkSize = 150) {
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const slice = rows.slice(i, i + chunkSize);
+    await assertNoError(
+      admin.from(table).upsert(slice, { onConflict }),
+      `${table}[${i}..${i + slice.length}]`
+    );
+  }
+}
+
+async function chunkedInsert(table, rows, chunkSize = 300) {
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const slice = rows.slice(i, i + chunkSize);
+    await assertNoError(
+      admin.from(table).insert(slice),
+      `${table}[${i}..${i + slice.length}]`
+    );
+  }
+}
+
+function isMissingTableOrColumn(error) {
+  if (!error) return false;
+  const msg = String(error.message || "");
+  return (
+    String(error.code) === "42P01" ||
+    String(error.code) === "PGRST204" ||
+    msg.includes("Could not find the table") ||
+    msg.includes("does not exist") ||
+    msg.includes("column")
+  );
+}
+
 async function main() {
+  // Check if Migration 004 columns/tables exist
+  const v2TopicsProbe = await admin.from("topics").select("id, icon").limit(1);
+  const hasV2Columns = !v2TopicsProbe.error;
+
+  const v2PoolProbe = await admin.from("mcq_pool").select("id").limit(1);
+  const hasV2Pools = !v2PoolProbe.error;
+
+  console.log(`Schema capability check -> v2Columns=${hasV2Columns}, v2Pools=${hasV2Pools}`);
+
   console.log("Seeding languages...");
-  await assertNoError(
-    admin.from("languages").upsert(
-      LANGUAGES.map((l) => ({
-        id: l.id,
-        name: l.name,
-        slug: l.slug,
-        judge0_id: l.judge0Id,
-        version_label: l.versionLabel,
-        description: l.description,
-        is_active: l.isActive,
-        sort_order: l.sortOrder
-      })),
-      { onConflict: "id" }
-    ),
-    "languages"
+  await chunkedUpsert(
+    "languages",
+    LANGUAGES.map((l) => ({
+      id: l.id,
+      name: l.name,
+      slug: l.slug,
+      judge0_id: l.judge0Id,
+      version_label: l.versionLabel,
+      description: l.description,
+      is_active: l.isActive,
+      sort_order: l.sortOrder
+    })),
+    "id"
   );
 
-  console.log("Seeding topics...");
-  await assertNoError(
-    admin.from("topics").upsert(
-      TOPICS.map((t) => ({
+  console.log(`Seeding ${TOPICS.length} consolidated topics...`);
+  await chunkedUpsert(
+    "topics",
+    TOPICS.map((t) => {
+      const base = {
         id: t.id,
         language_id: t.languageId,
         name: t.name,
         slug: t.slug,
         description: t.description,
         sort_order: t.sortOrder
-      })),
-      { onConflict: "id" }
-    ),
-    "topics"
+      };
+      if (hasV2Columns) {
+        base.icon = t.icon || "";
+        base.difficulty_range = t.difficultyRange || "Easy - Hard";
+      }
+      return base;
+    }),
+    "id"
   );
 
-  console.log("Seeding questions & private solutions...");
-  await assertNoError(
-    admin.from("questions").upsert(
-      PUBLIC_QUESTIONS.map((q) => ({
+  console.log(`Seeding ${PUBLIC_QUESTIONS.length} questions & private solutions...`);
+  await chunkedUpsert(
+    "questions",
+    PUBLIC_QUESTIONS.map((q) => {
+      const row = {
         id: q.id,
         language_id: q.languageId,
         topic_id: q.topicId,
@@ -109,25 +159,50 @@ async function main() {
         driver_mode: q.driverMode || "function",
         hints: q.hints || [],
         is_published: true
-      })),
-      { onConflict: "id" }
-    ),
-    "questions"
+      };
+      if (hasV2Columns) {
+        row.subtopic = q.subtopic || "";
+      }
+      return row;
+    }),
+    "id"
   );
+
+  // Clean up obsolete superseded legacy topic IDs only after questions have been remapped
+  const activeTopicIds = new Set(TOPICS.map((t) => t.id));
+  const { data: existingTopics } = await admin.from("topics").select("id");
+  const staleTopicIds = (existingTopics || [])
+    .map((t) => t.id)
+    .filter((id) => !activeTopicIds.has(id));
+  if (staleTopicIds.length > 0) {
+    // Only delete topics not referenced by any custom/external question
+    for (const staleId of staleTopicIds) {
+      const { count } = await admin
+        .from("questions")
+        .select("id", { count: "exact", head: true })
+        .eq("topic_id", staleId);
+      if ((count || 0) === 0) {
+        await admin.from("topics").delete().eq("id", staleId);
+      }
+    }
+    console.log(`Pruned ${staleTopicIds.length} superseded topic rows cleanly.`);
+  }
 
   const solutionRows = PUBLIC_QUESTIONS.filter((q) => PRIVATE_QUESTION_SOLUTIONS[q.id]).map((q) => ({
     question_id: q.id,
     reference_solution: PRIVATE_QUESTION_SOLUTIONS[q.id].referenceSolution,
     server_driver_template: PRIVATE_QUESTION_SOLUTIONS[q.id].serverDriverTemplate || ""
   }));
-  await assertNoError(
-    admin.from("question_solutions").upsert(solutionRows, { onConflict: "question_id" }),
-    "question_solutions"
-  );
+  await chunkedUpsert("question_solutions", solutionRows, "question_id");
 
-  console.log("Replacing public & hidden test cases cleanly...");
+  console.log("Replacing public & hidden test cases in batches...");
   const qIds = PUBLIC_QUESTIONS.map((q) => q.id);
-  await assertNoError(admin.from("test_cases").delete().in("question_id", qIds), "delete test_cases");
+  for (let i = 0; i < qIds.length; i += 100) {
+    await assertNoError(
+      admin.from("test_cases").delete().in("question_id", qIds.slice(i, i + 100)),
+      `delete test_cases[${i}]`
+    );
+  }
 
   const testCaseRows = [];
   for (const q of PUBLIC_QUESTIONS) {
@@ -156,12 +231,31 @@ async function main() {
       });
     }
   }
-  await assertNoError(admin.from("test_cases").insert(testCaseRows), "insert test_cases");
+  await chunkedInsert("test_cases", testCaseRows, 350);
 
-  console.log("Seeding practice tests & MCQ keys...");
-  await assertNoError(
-    admin.from("practice_tests").upsert(
-      PRACTICE_TESTS.map((t) => ({
+  console.log("Seeding practice tests & dynamic blueprint FK anchors...");
+  const blueprintAnchorRows = EXAM_BLUEPRINTS.map((bp) => ({
+    id: bp.id,
+    title: bp.title,
+    description: bp.description,
+    // Map cleanly to 001 check constraint ('ce_style', 'topic_mini', 'mixed') if 004 DDL not yet applied
+    mode:
+      bp.mode === "ce_style"
+        ? "ce_style"
+        : bp.mode === "topic_practice" || bp.mode === "collections" || bp.mode === "oop"
+        ? "topic_mini"
+        : "mixed",
+    language_id: bp.languageId,
+    duration_minutes: bp.durationMinutes,
+    total_marks: bp.totalMarks,
+    instructions: bp.instructions,
+    is_published: true
+  }));
+
+  await chunkedUpsert(
+    "practice_tests",
+    [
+      ...PRACTICE_TESTS.map((t) => ({
         id: t.id,
         title: t.title,
         description: t.description,
@@ -172,9 +266,9 @@ async function main() {
         instructions: t.instructions,
         is_published: true
       })),
-      { onConflict: "id" }
-    ),
-    "practice_tests"
+      ...blueprintAnchorRows
+    ],
+    "id"
   );
 
   const ptQuestionRows = [];
@@ -201,18 +295,65 @@ async function main() {
       }
     }
   }
+  await chunkedUpsert("practice_test_questions", ptQuestionRows, "id");
+  await chunkedUpsert("practice_test_mcq_keys", mcqKeyRows, "test_question_id");
 
-  await assertNoError(
-    admin.from("practice_test_questions").upsert(ptQuestionRows, { onConflict: "id" }),
-    "practice_test_questions"
-  );
-  await assertNoError(
-    admin.from("practice_test_mcq_keys").upsert(mcqKeyRows, { onConflict: "test_question_id" }),
-    "practice_test_mcq_keys"
-  );
+  if (hasV2Pools) {
+    console.log(`Seeding ${MCQ_POOL.length} MCQ pool items & server keys...`);
+    await chunkedUpsert(
+      "mcq_pool",
+      MCQ_POOL.map((m) => ({
+        id: m.id,
+        language_id: m.languageId,
+        topic_id: m.topicId,
+        subtopic: m.subtopic || "",
+        difficulty: m.difficulty,
+        prompt: m.question,
+        options: m.options,
+        marks: m.marks || 1,
+        is_published: true
+      })),
+      "id"
+    );
+
+    const v2KeyRows = MCQ_POOL.filter((m) => MCQ_POOL_KEYS[m.id]).map((m) => ({
+      mcq_id: m.id,
+      correct_option_index: MCQ_POOL_KEYS[m.id].correctIndex,
+      explanation: MCQ_POOL_KEYS[m.id].explanation
+    }));
+    await chunkedUpsert("mcq_pool_keys", v2KeyRows, "mcq_id");
+
+    await chunkedUpsert(
+      "exam_blueprints",
+      EXAM_BLUEPRINTS.map((bp, idx) => ({
+        id: bp.id,
+        mode: bp.mode,
+        title: bp.title,
+        description: bp.description,
+        language_id: bp.languageId,
+        duration_minutes: bp.durationMinutes,
+        total_marks: bp.totalMarks,
+        config: {
+          topicIds: bp.topicIds,
+          difficulty: bp.difficulty,
+          mcqCount: bp.mcqCount,
+          codingCount: bp.codingCount,
+          codingSlots: bp.codingSlots
+        },
+        instructions: bp.instructions,
+        sort_order: idx + 1,
+        is_published: true
+      })),
+      "id"
+    );
+  } else if (isMissingTableOrColumn(v2PoolProbe.error)) {
+    console.log(
+      "Note: Migration 004 tables (mcq_pool, exam_blueprints) are not yet applied in Postgres; core topics, 436 coding problems, and blueprint anchors seeded into existing schema."
+    );
+  }
 
   console.log(
-    `Seeded successfully: ${LANGUAGES.length} languages, ${TOPICS.length} topics, ${PUBLIC_QUESTIONS.length} questions, ${testCaseRows.length} test cases, ${PRACTICE_TESTS.length} practice tests.`
+    `Seeded successfully: ${LANGUAGES.length} languages, ${TOPICS.length} topics, ${PUBLIC_QUESTIONS.length} questions, ${testCaseRows.length} test cases, ${MCQ_POOL.length} pool MCQs (v2=${hasV2Pools}).`
   );
 }
 

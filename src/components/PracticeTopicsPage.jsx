@@ -2,14 +2,28 @@ import React, { useState, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft,
-  CheckCircle2,
-  Circle,
+  ArrowUpDown,
   Bookmark,
   BookmarkCheck,
-  ChevronRight,
+  Boxes,
+  Braces,
+  CheckCircle2,
   ChevronLeft,
-  ArrowUpDown,
-  Minus
+  ChevronRight,
+  Circle,
+  CircleDot,
+  Code2,
+  Cpu,
+  FunctionSquare,
+  Grid3X3,
+  Layers,
+  List,
+  Minus,
+  Play,
+  ShieldAlert,
+  Sparkles,
+  Terminal,
+  Type
 } from "lucide-react";
 import { LANGUAGES, TOPICS } from "../data/curriculum";
 import { useAppStore } from "../store/useAppStore";
@@ -18,21 +32,31 @@ import { useDebounce } from "../hooks/useDebounce";
 import { EmptyState } from "./ui/EmptyState";
 import { AnimatedTabs } from "./ui/AnimatedTabs";
 import { SearchInput } from "./ui/SearchInput";
+import { ProgressBar } from "./ui/ProgressBar";
 import { LanguageLogo } from "./ui/LanguageLogo";
 import { Select } from "./ui/Input";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 
 const DIFFICULTY_RANK = { Easy: 1, Medium: 2, Hard: 3 };
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
-const JAVA_TOPIC_CATEGORIES = [
-  { step: "01", label: "Fundamentals", sortOrders: [1, 2, 3, 4, 5, 18] },
-  { step: "02", label: "Object-Oriented Programming", sortOrders: [11, 12, 13, 14, 15, 16, 17] },
-  { step: "03", label: "Collections", sortOrders: [19, 20, 21, 22, 23, 24, 25, 30] },
-  { step: "04", label: "Data Structures", sortOrders: [6, 7, 26, 27, 28, 29] },
-  { step: "05", label: "Algorithms", sortOrders: [8, 9, 10, 31, 32] }
-];
+const ICON_MAP = {
+  terminal: Terminal,
+  "function-square": FunctionSquare,
+  grid: Grid3X3,
+  type: Type,
+  boxes: Boxes,
+  list: List,
+  "circle-dot": CircleDot,
+  braces: Braces,
+  layers: Layers,
+  "arrow-up-down": ArrowUpDown,
+  sparkles: Sparkles,
+  "shield-alert": ShieldAlert,
+  cpu: Cpu,
+  code: Code2
+};
 
 export const PracticeTopicsPage = ({
   questions = [],
@@ -70,7 +94,8 @@ export const PracticeTopicsPage = ({
   }, [languageTopics, topicParam]);
 
   const [searchInput, setSearchInput] = useState("");
-  const debouncedSearch = useDebounce(searchInput, 220);
+  const debouncedSearch = useDebounce(searchInput, 200);
+  const [subtopicFilter, setSubtopicFilter] = useState("All");
   const [difficultyFilter, setDifficultyFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortBy, setSortBy] = useState("default");
@@ -89,13 +114,15 @@ export const PracticeTopicsPage = ({
     [bookmarks]
   );
 
-  const languageQuestions = useMemo(() => {
-    return questions.filter(
-      (q) =>
-        q.languageId === activeLang.id ||
-        (q.starterCodes && Object.prototype.hasOwnProperty.call(q.starterCodes, activeLang.name))
-    );
-  }, [questions, activeLang]);
+  const languageQuestions = useMemo(
+    () =>
+      questions.filter(
+        (q) =>
+          q.languageId === activeLang.id ||
+          (q.starterCodes && Object.prototype.hasOwnProperty.call(q.starterCodes, activeLang.name))
+      ),
+    [questions, activeLang]
+  );
 
   const topicCards = useMemo(() => {
     return languageTopics.map((t) => {
@@ -107,40 +134,36 @@ export const PracticeTopicsPage = ({
     });
   }, [languageTopics, languageQuestions, solvedIds, attemptedIds]);
 
-  const inProgressTopics = useMemo(
-    () => topicCards.filter((t) => t.attempted > 0 && t.solved < t.count),
-    [topicCards]
+  const langSolvedTotal = useMemo(
+    () => languageQuestions.filter((q) => solvedIds.has(q.id)).length,
+    [languageQuestions, solvedIds]
   );
+  const langPct =
+    languageQuestions.length > 0
+      ? Math.round((langSolvedTotal / languageQuestions.length) * 100)
+      : 0;
 
-  const groupedTopics = useMemo(() => {
-    if (activeLang.id !== "java") {
-      return [{ step: "01", label: `${activeLang.name} Topics`, items: topicCards }];
-    }
-    const categorizedOrders = new Set(JAVA_TOPIC_CATEGORIES.flatMap((c) => c.sortOrders));
-    const sections = JAVA_TOPIC_CATEGORIES.map((cat) => ({
-      step: cat.step,
-      label: cat.label,
-      items: cat.sortOrders
-        .map((order) => topicCards.find((t) => t.sortOrder === order))
-        .filter(Boolean)
-    })).filter((s) => s.items.length > 0);
+  // Dedicated Topic Question List Logic (strictly scoped to selectedTopic)
+  const topicScopedQuestions = useMemo(() => {
+    if (!selectedTopic) return [];
+    return languageQuestions.filter((q) => q.topicId === selectedTopic.id);
+  }, [languageQuestions, selectedTopic]);
 
-    const remaining = topicCards.filter((t) => !categorizedOrders.has(t.sortOrder));
-    if (remaining.length > 0) {
-      sections.push({ step: "06", label: "Additional Topics", items: remaining });
-    }
-    return sections;
-  }, [activeLang.id, activeLang.name, topicCards]);
+  const subtopicsInTopic = useMemo(() => {
+    const set = new Set(topicScopedQuestions.map((q) => q.subtopic).filter(Boolean));
+    return ["All", ...Array.from(set)];
+  }, [topicScopedQuestions]);
 
   const filteredQuestions = useMemo(() => {
+    if (!selectedTopic) return [];
     const term = debouncedSearch.trim().toLowerCase();
-    const list = languageQuestions.filter((q) => {
-      if (selectedTopic && q.topicId !== selectedTopic.id) return false;
+    const list = topicScopedQuestions.filter((q) => {
+      if (subtopicFilter !== "All" && q.subtopic !== subtopicFilter) return false;
       if (difficultyFilter !== "All" && q.difficulty !== difficultyFilter) return false;
       if (statusFilter === "Solved" && !solvedIds.has(q.id)) return false;
       if (statusFilter === "Unsolved" && solvedIds.has(q.id)) return false;
       if (term) {
-        const hay = `${q.title} ${q.description} ${q.topicName || ""}`.toLowerCase();
+        const hay = `${q.title} ${q.subtopic || ""}`.toLowerCase();
         if (!hay.includes(term)) return false;
       }
       return true;
@@ -161,8 +184,9 @@ export const PracticeTopicsPage = ({
     }
     return list;
   }, [
-    languageQuestions,
     selectedTopic,
+    topicScopedQuestions,
+    subtopicFilter,
     difficultyFilter,
     statusFilter,
     debouncedSearch,
@@ -177,143 +201,183 @@ export const PracticeTopicsPage = ({
     return filteredQuestions.slice(start, start + PAGE_SIZE);
   }, [filteredQuestions, safePage]);
 
-  const totalSolvedInLang = useMemo(
-    () => languageQuestions.filter((q) => solvedIds.has(q.id)).length,
-    [languageQuestions, solvedIds]
-  );
+  // View A: Consolidated Major Topic Cards Grid (/practice/:language)
+  if (!selectedTopic) {
+    return (
+      <div className="problems-page-container">
+        <nav className="cf-breadcrumbs" aria-label="Breadcrumb">
+          <Link to="/practice">Practice</Link>
+          <ChevronRight size={13} aria-hidden="true" />
+          <strong>{activeLang.name}</strong>
+        </nav>
 
-  return (
-    <div className="problems-page-container">
-      {/* Header & Breadcrumb */}
-      <div className="problems-header">
-        <div className="cf-breadcrumb-row">
-          <Link to="/practice" className="btn-secondary cf-btn-sm">
-            <ArrowLeft size={13} />
-            <span>All Languages</span>
-          </Link>
-          {selectedTopic && (
-            <button
-              type="button"
-              className="btn-secondary cf-btn-sm"
-              onClick={() => navigate(`/practice/${activeLang.slug}`)}
-            >
-              All {activeLang.name} Topics
-            </button>
-          )}
-        </div>
-
-        <div className="cf-topic-hero-row">
-          <div className="cf-lang-identity">
+        <section className="cf-topic-hero">
+          <div className="cf-topic-hero-left">
             <div className="language-badge-icon">
               <LanguageLogo id={activeLang.id} size={26} />
             </div>
             <div>
-              <h1 className="problems-title">
-                {selectedTopic
-                  ? `${activeLang.name}: ${selectedTopic.name}`
-                  : `${activeLang.name} Topics & Challenges`}
-              </h1>
+              <h1 className="problems-title">{activeLang.name} Topics</h1>
               <p className="problems-subtitle">
-                {selectedTopic
-                  ? selectedTopic.description
-                  : `${languageTopics.length} topics · ${languageQuestions.length} problems · ${totalSolvedInLang} solved`}
+                {languageTopics.length} major categories &middot; {languageQuestions.length} verified problems
               </p>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Highlight Unfinished / Recently Practiced Topics */}
-      {!selectedTopic && inProgressTopics.length > 0 && (
-        <section className="cf-inprogress-strip" aria-label="In progress topics">
-          <span className="cf-inprogress-label">In progress</span>
-          <div className="cf-inprogress-chips">
-            {inProgressTopics.slice(0, 4).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className="cf-inprogress-chip"
-                onClick={() => navigate(`/practice/${activeLang.slug}/${t.id}`)}
-              >
-                <span>{t.name}</span>
-                <span className="cf-inprogress-count">
-                  {t.solved}/{t.count}
+          <div className="cf-topic-hero-stats">
+            <div style={{ minWidth: "160px" }}>
+              <div className="cf-lang-progress-meta" style={{ marginBottom: "0.3rem" }}>
+                <span>
+                  {langSolvedTotal} / {languageQuestions.length} solved
                 </span>
-              </button>
-            ))}
+                <span className="cf-lang-pct">{langPct}%</span>
+              </div>
+              <ProgressBar
+                percent={langPct}
+                color={langPct === 100 ? "#22c55e" : "#f97316"}
+                height={5}
+              />
+            </div>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate(`/problems?lang=${encodeURIComponent(activeLang.name)}`)}
+            >
+              All {activeLang.name} Problems
+            </Button>
           </div>
         </section>
+
+        <section aria-label={`${activeLang.name} topic categories`} className="cf-topic-cards-grid">
+          {topicCards.map((topic) => {
+            const TopicIcon = ICON_MAP[topic.icon] || Code2;
+            const inProgress = topic.attempted > 0 && topic.solved < topic.count;
+            const isComplete = topic.count > 0 && topic.solved === topic.count;
+
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                aria-label={`${topic.name} (${topic.count} problems, ${topic.solved} solved)`}
+                className={`cf-topic-card-v2 ${inProgress ? "is-active" : ""}`}
+                onClick={() => navigate(`/practice/${activeLang.slug}/${topic.slug}`)}
+              >
+                <div>
+                  <div className="cf-topic-card-top">
+                    <div className="cf-topic-icon-box">
+                      <TopicIcon size={17} aria-hidden="true" />
+                    </div>
+                    {isComplete ? (
+                      <Badge tone="easy">Completed</Badge>
+                    ) : inProgress ? (
+                      <Badge tone="medium">In Progress</Badge>
+                    ) : (
+                      <Badge tone="neutral">{topic.difficultyRange || "Easy - Hard"}</Badge>
+                    )}
+                  </div>
+
+                  <h2 className="cf-topic-card-name" style={{ marginTop: "0.8rem" }}>
+                    {topic.name}
+                  </h2>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+                  <div className="cf-topic-card-meta">
+                    <span>
+                      <strong>{topic.solved}</strong> / {topic.count} solved
+                    </span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem", color: "var(--text-main)" }}>
+                      {topic.pct}%
+                      <ChevronRight size={13} aria-hidden="true" />
+                    </span>
+                  </div>
+                  <ProgressBar
+                    percent={topic.pct}
+                    color={isComplete ? "#22c55e" : "#f97316"}
+                    height={4}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </section>
+      </div>
+    );
+  }
+
+  // View B: Dedicated Topic Problem List (/practice/:language/:topic)
+  const solvedInTopic = topicScopedQuestions.filter((q) => solvedIds.has(q.id)).length;
+  const topicPct =
+    topicScopedQuestions.length > 0
+      ? Math.round((solvedInTopic / topicScopedQuestions.length) * 100)
+      : 0;
+
+  return (
+    <div className="problems-page-container">
+      <nav className="cf-breadcrumbs" aria-label="Breadcrumb">
+        <Link to="/practice">Practice</Link>
+        <ChevronRight size={13} aria-hidden="true" />
+        <Link to={`/practice/${activeLang.slug}`}>{activeLang.name}</Link>
+        <ChevronRight size={13} aria-hidden="true" />
+        <strong>{selectedTopic.name}</strong>
+      </nav>
+
+      <div className="cf-page-head">
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", marginBottom: "0.35rem" }}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate(`/practice/${activeLang.slug}`)}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              All {activeLang.name} Topics
+            </Button>
+            <Badge tone="neutral">{selectedTopic.difficultyRange || "Easy - Hard"}</Badge>
+          </div>
+          <h1 className="problems-title">{selectedTopic.name}</h1>
+          <p className="problems-subtitle">
+            {solvedInTopic} of {topicScopedQuestions.length} solved ({topicPct}%)
+          </p>
+        </div>
+
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() =>
+            navigate(
+              `/tests?blueprint=bp-topic-practice&lang=${encodeURIComponent(activeLang.id)}&topic=${encodeURIComponent(selectedTopic.id)}`
+            )
+          }
+        >
+          <Play size={14} aria-hidden="true" />
+          Topic Practice Test
+        </Button>
+      </div>
+
+      {subtopicsInTopic.length > 2 && (
+        <div className="cf-subtopic-strip" role="group" aria-label="Subtopic filter">
+          {subtopicsInTopic.map((sub) => (
+            <button
+              key={sub}
+              type="button"
+              className={`cf-subtopic-chip ${subtopicFilter === sub ? "active" : ""}`}
+              onClick={() => {
+                setSubtopicFilter(sub);
+                setCurrentPage(1);
+              }}
+            >
+              {sub}
+            </button>
+          ))}
+        </div>
       )}
 
-      {/* Categorized Curriculum Roadmap */}
-      <section aria-label="Language topics" className="cf-roadmap">
-        {groupedTopics.map((section) => {
-          const sectionSolved = section.items.reduce((s, item) => s + item.solved, 0);
-          const sectionTotal = section.items.reduce((s, item) => s + item.count, 0);
-          return (
-            <div key={section.label} className="cf-roadmap-stage">
-              <div className="cf-roadmap-stage-head">
-                <div className="cf-roadmap-stage-title-wrap">
-                  <span className="cf-roadmap-step">{section.step}</span>
-                  <h2 className="cf-roadmap-stage-title">{section.label}</h2>
-                </div>
-                <span className="cf-roadmap-stage-meta">
-                  {sectionSolved}/{sectionTotal} solved
-                </span>
-              </div>
-
-              <div className="cf-roadmap-grid">
-                {section.items.map((t) => {
-                  const isActiveTopic = selectedTopic?.id === t.id;
-                  const isComplete = t.count > 0 && t.solved === t.count;
-                  const isPartial = t.solved > 0 && t.solved < t.count;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className={`cf-topic-node ${isActiveTopic ? "is-active" : ""} ${
-                        isComplete ? "is-complete" : ""
-                      }`}
-                      onClick={() => {
-                        setCurrentPage(1);
-                        navigate(
-                          isActiveTopic
-                            ? `/practice/${activeLang.slug}`
-                            : `/practice/${activeLang.slug}/${t.id}`
-                        );
-                      }}
-                    >
-                      <div className="cf-topic-node-main">
-                        <span className="cf-topic-status-icon" aria-hidden="true">
-                          {isComplete ? (
-                            <CheckCircle2 size={14} color="#22c55e" />
-                          ) : isPartial ? (
-                            <span className="cf-dot-amber" />
-                          ) : (
-                            <Circle size={13} color="#52525b" />
-                          )}
-                        </span>
-                        <span className="topic-card-name">
-                          {`${t.sortOrder}. ${t.name}`}
-                        </span>
-                      </div>
-                      <span className="topic-card-count">
-                        {t.solved}/{t.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Search, Difficulty, Status & Sort Controls */}
       <div className="problems-filter-bar">
         <SearchInput
-          ariaLabel="Search topic questions"
-          placeholder="Search problems by title or keyword..."
+          ariaLabel="Search topic problems"
+          placeholder={`Search inside ${selectedTopic.name}...`}
           value={searchInput}
           onChange={(e) => {
             setSearchInput(e.target.value);
@@ -356,7 +420,7 @@ export const PracticeTopicsPage = ({
           <Select
             size="sm"
             icon={ArrowUpDown}
-            aria-label="Sort questions"
+            aria-label="Sort problems"
             className="cf-filter-select"
             value={sortBy}
             onChange={(e) => {
@@ -372,21 +436,13 @@ export const PracticeTopicsPage = ({
         </div>
       </div>
 
-      {/* Meta Count */}
       <div className="problems-meta-bar">
         <div style={{ color: "var(--text-muted)", fontSize: "0.84rem" }}>
           Showing <strong>{filteredQuestions.length}</strong> problem
-          {filteredQuestions.length === 1 ? "" : "s"}
-          {selectedTopic ? ` in ${selectedTopic.name}` : ""}
+          {filteredQuestions.length === 1 ? "" : "s"} in {selectedTopic.name}
         </div>
-        {totalPages > 1 && (
-          <div style={{ color: "var(--text-dim)", fontSize: "0.78rem" }}>
-            Page {safePage} of {totalPages}
-          </div>
-        )}
       </div>
 
-      {/* Clean Problem Table */}
       {paginatedQuestions.length > 0 ? (
         <div className="cf-panel" style={{ overflow: "hidden" }}>
           <div className="cf-table-scroll">
@@ -396,7 +452,7 @@ export const PracticeTopicsPage = ({
                   <th scope="col" style={{ width: "52px" }}>Status</th>
                   <th scope="col">Problem</th>
                   <th scope="col" style={{ width: "92px" }}>Difficulty</th>
-                  <th scope="col" className="hide-sm-col">Topic</th>
+                  <th scope="col" className="hide-sm-col">Focus</th>
                   <th scope="col" className="hide-sm-col" style={{ width: "76px", textAlign: "right" }}>Marks</th>
                   <th scope="col" style={{ width: "58px", textAlign: "right" }}>Save</th>
                 </tr>
@@ -432,22 +488,26 @@ export const PracticeTopicsPage = ({
                           <Circle size={14} color="#52525b" aria-label="Unsolved" />
                         )}
                       </td>
+
                       <td>
                         <div className="cf-problem-cell-title">
                           <span className="problem-index">{num}.</span>
-                          <div>
-                            <h3 className="cf-table-heading">{q.title}</h3>
-                            <div className="show-sm-only cf-table-sub">{q.topicName || activeLang.name}</div>
-                          </div>
+                          <span className="cf-table-primary">{q.title}</span>
                         </div>
                       </td>
+
                       <td>
                         <Badge tone={String(q.difficulty || "easy").toLowerCase()}>
                           {q.difficulty}
                         </Badge>
                       </td>
-                      <td className="cf-table-muted hide-sm-col">{q.topicName || activeLang.name}</td>
+
+                      <td className="cf-table-muted hide-sm-col">
+                        {q.subtopic || selectedTopic.name}
+                      </td>
+
                       <td className="cf-table-num hide-sm-col">{q.marks || 5}</td>
+
                       <td style={{ textAlign: "right" }}>
                         <button
                           type="button"
@@ -457,7 +517,6 @@ export const PracticeTopicsPage = ({
                             if (user?.id) toggleBookmark(user.id, q.id);
                           }}
                           aria-label={isBookmarked ? "Remove bookmark" : "Bookmark problem"}
-                          title={isBookmarked ? "Remove bookmark" : "Bookmark problem"}
                         >
                           {isBookmarked ? (
                             <BookmarkCheck size={15} color="#f97316" />
@@ -475,14 +534,16 @@ export const PracticeTopicsPage = ({
         </div>
       ) : (
         <EmptyState
-          title="No matching problems found"
-          description="Try clearing your search, changing the difficulty, or switching topics."
+          title="No matching problems in this topic"
+          description="Try clearing your search or difficulty filters."
           actionLabel="Reset Filters"
           onAction={() => {
             setSearchInput("");
+            setSubtopicFilter("All");
             setDifficultyFilter("All");
             setStatusFilter("All");
-            if (selectedTopic) navigate(`/practice/${activeLang.slug}`);
+            setSortBy("default");
+            setCurrentPage(1);
           }}
         />
       )}

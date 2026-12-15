@@ -1,22 +1,58 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
 import { CheckCircle2, XCircle, ArrowLeft, Clock, Lock } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 import { getPracticeTestById } from "../data/practiceTests";
+import { loadGeneratedExamAttempt } from "../services/databaseService";
 import { PerformanceGauge } from "./ui/PerformanceGauge";
 import { AnimatedCounter } from "./ui/AnimatedCounter";
+import { SkeletonLoader } from "./ui/SkeletonLoader";
 import { Badge } from "./ui/Badge";
+import { FormattedInlineText } from "../utils/formatText";
 
 export const TestResultsPage = () => {
   const { attemptId } = useParams();
   const location = useLocation();
   const testAttempts = useAppStore((s) => s.testAttempts);
+  const workspaceLoading = useAppStore((s) => s.workspaceLoading);
+  const [fetchedState, setFetchedState] = useState({ id: null, attempt: null, done: false });
 
-  const attempt =
+  const localAttempt =
     location.state?.attempt ||
+    (fetchedState.id === attemptId ? fetchedState.attempt : null) ||
     testAttempts.find((a) => a.id === attemptId) ||
     testAttempts[0] ||
     null;
+
+  const shouldFetch = Boolean(
+    !localAttempt && attemptId && attemptId !== "latest" && !workspaceLoading && fetchedState.id !== attemptId
+  );
+
+  useEffect(() => {
+    if (!shouldFetch) return;
+    let active = true;
+    loadGeneratedExamAttempt(attemptId)
+      .then((res) => {
+        if (active) setFetchedState({ id: attemptId, attempt: res?.result || null, done: true });
+      })
+      .catch(() => {
+        if (active) setFetchedState({ id: attemptId, attempt: null, done: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldFetch, attemptId]);
+
+  const attempt = localAttempt;
+  const fetching = Boolean(shouldFetch && !fetchedState.done);
+
+  if ((workspaceLoading || fetching) && !attempt) {
+    return (
+      <div className="problems-page-container" style={{ maxWidth: "1020px" }}>
+        <SkeletonLoader rows={3} height="110px" />
+      </div>
+    );
+  }
 
   if (!attempt) {
     return (
@@ -119,7 +155,7 @@ export const TestResultsPage = () => {
                   <Badge tone="lang">
                     {qr.questionType === "mcq" ? "MCQ" : "Coding"}
                   </Badge>
-                  <strong>{qr.questionType === "mcq" ? qr.prompt : qr.title}</strong>
+                  <strong>{qr.questionType === "mcq" ? <FormattedInlineText text={qr.prompt} /> : qr.title}</strong>
                 </div>
 
                 <Badge
@@ -151,7 +187,11 @@ export const TestResultsPage = () => {
                           )}, Correct Option ${String.fromCharCode(65 + qr.correctOptionIndex)}`}
                     </span>
                   </div>
-                  {qr.explanation && <p className="cf-result-explanation">{qr.explanation}</p>}
+                  {qr.explanation && (
+  <p className="cf-result-explanation">
+    <FormattedInlineText text={qr.explanation} />
+  </p>
+)}
                 </div>
               ) : (
                 <div className="cf-result-detail">

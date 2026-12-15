@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
   Circle,
@@ -12,8 +12,8 @@ import {
   ExternalLink,
   Copy
 } from "lucide-react";
-import { initialQuestions } from "../data/publicQuestions";
-import { LANGUAGES } from "../data/curriculum";
+import { CATALOG_META } from "../data/catalogMeta";
+import { LANGUAGES, TOPICS } from "../data/curriculum";
 import { useAuth } from "../hooks/useAuth";
 import { useAppStore } from "../store/useAppStore";
 import { useDebounce } from "../hooks/useDebounce";
@@ -26,26 +26,36 @@ import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 
 const DIFFICULTY_ORDER = { Easy: 1, Medium: 2, Hard: 3 };
-const PAGE_SIZE = 14;
+const PAGE_SIZE = 25;
 
-export const Problems = ({ questions = [] }) => {
+export const Problems = ({ questions = [], topics = TOPICS }) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, userProgress } = useAuth();
   const bookmarks = useAppStore((s) => s.bookmarks);
   const toggleBookmark = useAppStore((s) => s.toggleBookmark);
   const addToast = useAppStore((s) => s.addToast);
 
   const safeQuestions =
-    Array.isArray(questions) && questions.length > 0 ? questions : initialQuestions;
+    Array.isArray(questions) && questions.length > 0 ? questions : CATALOG_META;
 
   const [searchTerm, setSearchTerm] = useState("");
-  const debouncedSearch = useDebounce(searchTerm, 220);
-  const [languageFilter, setLanguageFilter] = useState("All");
+  const debouncedSearch = useDebounce(searchTerm, 200);
+  const [languageFilter, setLanguageFilter] = useState(() => searchParams.get("lang") || "All");
+  const [topicFilter, setTopicFilter] = useState(() => searchParams.get("topic") || "All");
   const [difficultyFilter, setDifficultyFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortBy, setSortBy] = useState("default");
   const [page, setPage] = useState(1);
   const [ctxMenu, setCtxMenu] = useState({ open: false, x: 0, y: 0, question: null });
+
+  const availableTopics = useMemo(() => {
+    const langObj = LANGUAGES.find((l) => l.name === languageFilter);
+    const list = langObj
+      ? topics.filter((t) => t.languageId === langObj.id)
+      : topics;
+    return list.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [topics, languageFilter]);
 
   const solvedIds = useMemo(
     () => new Set(userProgress?.solvedQuestions || []),
@@ -65,14 +75,18 @@ export const Problems = ({ questions = [] }) => {
     const list = safeQuestions.filter((q) => {
       const matchesSearch =
         !query ||
-        q.title.toLowerCase().includes(query) ||
-        q.description.toLowerCase().includes(query) ||
+        (q.title || "").toLowerCase().includes(query) ||
+        (q.description || "").toLowerCase().includes(query) ||
+        (q.subtopic || "").toLowerCase().includes(query) ||
         (q.topicName || "").toLowerCase().includes(query);
 
       const matchesLang =
         languageFilter === "All" ||
         q.language === languageFilter ||
         Boolean(q.starterCodes && q.starterCodes[languageFilter]);
+
+      const matchesTopic =
+        topicFilter === "All" || q.topicId === topicFilter;
 
       const matchesDifficulty =
         difficultyFilter === "All" ||
@@ -84,7 +98,7 @@ export const Problems = ({ questions = [] }) => {
         (statusFilter === "Attempted" && attemptedIds.has(q.id) && !solvedIds.has(q.id)) ||
         (statusFilter === "Unsolved" && !solvedIds.has(q.id));
 
-      return matchesSearch && matchesLang && matchesDifficulty && matchesStatus;
+      return matchesSearch && matchesLang && matchesTopic && matchesDifficulty && matchesStatus;
     });
 
     if (sortBy === "diff-asc") {
@@ -97,6 +111,9 @@ export const Problems = ({ questions = [] }) => {
         (a, b) => (DIFFICULTY_ORDER[b.difficulty] || 0) - (DIFFICULTY_ORDER[a.difficulty] || 0)
       );
     }
+    if (sortBy === "marks-desc") {
+      return [...list].sort((a, b) => (b.marks || 5) - (a.marks || 5));
+    }
     if (sortBy === "title-asc") {
       return [...list].sort((a, b) => a.title.localeCompare(b.title));
     }
@@ -105,6 +122,7 @@ export const Problems = ({ questions = [] }) => {
     safeQuestions,
     debouncedSearch,
     languageFilter,
+    topicFilter,
     difficultyFilter,
     statusFilter,
     sortBy,
@@ -177,6 +195,7 @@ export const Problems = ({ questions = [] }) => {
               value={languageFilter}
               onChange={(e) => {
                 setLanguageFilter(e.target.value);
+                setTopicFilter("All");
                 setPage(1);
               }}
             >
@@ -184,6 +203,24 @@ export const Problems = ({ questions = [] }) => {
               {LANGUAGES.map((l) => (
                 <option key={l.id} value={l.name}>
                   {l.name}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              size="sm"
+              aria-label="Filter by topic"
+              className="cf-filter-select"
+              value={topicFilter}
+              onChange={(e) => {
+                setTopicFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="All">All Topics</option>
+              {availableTopics.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {languageFilter === "All" ? `${t.languageId.toUpperCase()} — ${t.name}` : t.name}
                 </option>
               ))}
             </Select>
@@ -234,6 +271,7 @@ export const Problems = ({ questions = [] }) => {
               <option value="default">Default Order</option>
               <option value="diff-asc">Difficulty: Easy to Hard</option>
               <option value="diff-desc">Difficulty: Hard to Easy</option>
+              <option value="marks-desc">Marks: High to Low</option>
               <option value="title-asc">Title: A to Z</option>
             </Select>
           </div>
@@ -363,6 +401,7 @@ export const Problems = ({ questions = [] }) => {
           onAction={() => {
             setSearchTerm("");
             setLanguageFilter("All");
+            setTopicFilter("All");
             setDifficultyFilter("All");
             setStatusFilter("All");
             setSortBy("default");

@@ -37,39 +37,63 @@ export const useAppStore = create((set, get) => ({
 
   // User Workspace Data (persisted via Supabase or Local Preview)
   workspaceLoading: false,
+  _loadedUserId: null,
+  _inflightUserId: null,
+  _inflightPromise: null,
   submissions: [],
   bookmarks: [],
   savedCodeMap: {},
   testAttempts: [],
 
-  loadWorkspaceData: async (userId) => {
+  loadWorkspaceData: async (userId, { force = false } = {}) => {
     if (!userId) {
       set({
         submissions: [],
         bookmarks: [],
         savedCodeMap: {},
         testAttempts: [],
-        workspaceLoading: false
+        workspaceLoading: false,
+        _loadedUserId: null,
+        _inflightUserId: null,
+        _inflightPromise: null
       });
       return;
     }
-    set({ workspaceLoading: true });
-    try {
-      const data = await fetchUserWorkspaceData(userId);
-      const savedMap = (data.savedCode || []).reduce((acc, item) => {
-        acc[draftKey(item.questionId, item.language)] = item;
-        return acc;
-      }, {});
-      set({
-        submissions: data.submissions || [],
-        bookmarks: data.bookmarks || [],
-        savedCodeMap: savedMap,
-        testAttempts: data.testAttempts || [],
-        workspaceLoading: false
-      });
-    } catch {
-      set({ workspaceLoading: false });
+
+    const state = get();
+    if (!force && state._inflightUserId === userId && state._inflightPromise) {
+      return state._inflightPromise;
     }
+
+    const job = (async () => {
+      set({ workspaceLoading: true, _inflightUserId: userId });
+      try {
+        const data = await fetchUserWorkspaceData(userId);
+        const savedMap = (data.savedCode || []).reduce((acc, item) => {
+          acc[draftKey(item.questionId, item.language)] = item;
+          return acc;
+        }, {});
+        set({
+          submissions: data.submissions || [],
+          bookmarks: data.bookmarks || [],
+          savedCodeMap: savedMap,
+          testAttempts: data.testAttempts || [],
+          workspaceLoading: false,
+          _loadedUserId: userId,
+          _inflightUserId: null,
+          _inflightPromise: null
+        });
+      } catch {
+        set({
+          workspaceLoading: false,
+          _inflightUserId: null,
+          _inflightPromise: null
+        });
+      }
+    })();
+
+    set({ _inflightPromise: job });
+    return job;
   },
 
   clearWorkspaceData: () =>

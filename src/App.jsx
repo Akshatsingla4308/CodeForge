@@ -1,6 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
-import { MotionConfig } from "motion/react";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./hooks/useAuth";
 import { AppShell } from "./components/Navbar";
@@ -9,7 +8,7 @@ import { ToastContainer } from "./components/ui/ToastContainer";
 import { SkeletonLoader } from "./components/ui/SkeletonLoader";
 import { CodeForgeLogo } from "./components/ui/CodeForgeLogo";
 import { LANGUAGES, TOPICS } from "./data/curriculum";
-import { initialQuestions } from "./data/publicQuestions";
+import { CATALOG_META } from "./data/catalogMeta";
 import { PRACTICE_TESTS } from "./data/practiceTests";
 import { LandingPage } from "./components/LandingPage";
 import { SignIn } from "./components/SignIn";
@@ -71,7 +70,9 @@ function AppContent() {
   const { user } = useAuth();
   const location = useLocation();
   const isFullViewportRoute =
-    location.pathname.startsWith("/problem/") || /^\/tests\/[^/]+/.test(location.pathname);
+    location.pathname.startsWith("/problem/") ||
+    location.pathname.startsWith("/tests/attempt/") ||
+    (/^\/tests\/[^/]+$/.test(location.pathname) && location.pathname !== "/tests/history");
 
   const [customQuestions, setCustomQuestions] = useState(() => {
     try {
@@ -82,12 +83,12 @@ function AppContent() {
     }
   });
 
-  const [questions, setQuestions] = useState(() => [...customQuestions, ...initialQuestions]);
+  const [questions, setQuestions] = useState(() => [...customQuestions, ...CATALOG_META]);
   const [languages, setLanguages] = useState(LANGUAGES);
   const [topics, setTopics] = useState(TOPICS);
   const [practiceTests, setPracticeTests] = useState(PRACTICE_TESTS);
   const [activeQuestionId, setActiveQuestionId] = useState(
-    () => initialQuestions[0]?.id || "java-second-largest-arraylist"
+    () => CATALOG_META[0]?.id || "java-second-largest-arraylist"
   );
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
 
@@ -100,6 +101,7 @@ function AppContent() {
   }, [customQuestions]);
 
   useEffect(() => {
+    if (!user?.id) return;
     let active = true;
     async function loadCatalog() {
       const [catalog, tests] = await Promise.all([
@@ -193,7 +195,7 @@ function AppContent() {
           path="/problems"
           element={
             <ProtectedRoute>
-              <Problems questions={questions} />
+              <Problems questions={questions} topics={topics} />
             </ProtectedRoute>
           }
         />
@@ -202,7 +204,25 @@ function AppContent() {
           path="/tests"
           element={
             <ProtectedRoute>
-              <PracticeTestsPage practiceTests={practiceTests} />
+              <PracticeTestsPage practiceTests={practiceTests} topics={topics} questions={questions} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tests/history"
+          element={
+            <ProtectedRoute>
+              <PracticeTestsPage practiceTests={practiceTests} topics={topics} questions={questions} defaultTab="history" />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tests/attempt/:attemptId"
+          element={
+            <ProtectedRoute>
+              <PracticeTestRunner questions={questions} />
             </ProtectedRoute>
           }
         />
@@ -313,13 +333,11 @@ function AppContent() {
 
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <BrowserRouter>
-        <AuthProvider>
-          <AppContent />
-        </AuthProvider>
-      </BrowserRouter>
-    </MotionConfig>
+    <BrowserRouter>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 

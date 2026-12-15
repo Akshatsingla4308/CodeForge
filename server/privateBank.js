@@ -8,6 +8,15 @@
 
 import { PRIVATE_CORE_SOLUTIONS } from "./privateCoreSolutions.js";
 import { PRIVATE_COLLECTION_SOLUTIONS } from "./privateCollectionSolutions.js";
+import { JAVA_PRIV_1 } from "./packs/javaPriv1.js";
+import { JAVA_PRIV_2 } from "./packs/javaPriv2.js";
+import { JAVA_PRIV_3 } from "./packs/javaPriv3.js";
+import { JAVA_PRIV_4 } from "./packs/javaPriv4.js";
+import { JAVA_PRIV_5 } from "./packs/javaPriv5.js";
+import { PYTHON_PRIV } from "./packs/pythonPriv.js";
+import { JS_PRIV } from "./packs/jsPriv.js";
+import { CPP_PRIV } from "./packs/cppPriv.js";
+import { C_PRIV } from "./packs/cPriv.js";
 
 const LEGACY_AND_MULTI_SOLUTIONS = {
   "q-1": {
@@ -216,7 +225,16 @@ console.log(out.length ? out.join(' ') : 'EMPTY');`,
 export const PRIVATE_QUESTION_SOLUTIONS = {
   ...PRIVATE_COLLECTION_SOLUTIONS,
   ...PRIVATE_CORE_SOLUTIONS,
-  ...LEGACY_AND_MULTI_SOLUTIONS
+  ...LEGACY_AND_MULTI_SOLUTIONS,
+  ...JAVA_PRIV_1,
+  ...JAVA_PRIV_2,
+  ...JAVA_PRIV_3,
+  ...JAVA_PRIV_4,
+  ...JAVA_PRIV_5,
+  ...PYTHON_PRIV,
+  ...JS_PRIV,
+  ...CPP_PRIV,
+  ...C_PRIV
 };
 
 export const PRIVATE_TEST_MCQ_KEYS = {

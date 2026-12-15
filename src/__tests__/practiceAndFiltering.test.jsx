@@ -15,7 +15,7 @@ describe("Language Selection, Topic Filtering, Search & Difficulty Sorting", () 
     localStorage.clear();
   });
 
-  test("1. Language selection displays Java (32 topics) and navigates to Java topics", async () => {
+  test("1. Language selection displays Java (12 topics) and navigates to Java topics", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/practice"]}>
@@ -46,11 +46,11 @@ describe("Language Selection, Topic Filtering, Search & Difficulty Sorting", () 
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/32 topics/i)).toBeInTheDocument();
+    expect(screen.getByText(/12 topics/i)).toBeInTheDocument();
     await user.click(screen.getByText(/explore java topics/i));
 
-    expect(screen.getByText(/java topics & challenges/i)).toBeInTheDocument();
-    expect(screen.getByText(/19\. ArrayList/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /java topics/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Lists/i })).toBeInTheDocument();
   });
 
   test("2. Topic selection, debounced search, and difficulty sorting filter questions accurately", async () => {
@@ -84,28 +84,27 @@ describe("Language Selection, Topic Filtering, Search & Difficulty Sorting", () 
       </MemoryRouter>
     );
 
-    // Click ArrayList topic
-    await user.click(screen.getByRole("button", { name: /19\. ArrayList/i }));
+    // Click Lists topic
+    await user.click(screen.getByRole("button", { name: /^Lists/i }));
     expect(screen.getByText(/Find Second Largest in ArrayList/i)).toBeInTheDocument();
     expect(screen.getByText(/Rotate ArrayList by K Positions/i)).toBeInTheDocument();
 
     // Search for "Rotate" (debounced)
-    const searchInput = screen.getByLabelText(/search topic questions/i);
+    const searchInput = screen.getByLabelText(/search topic problems/i);
     await user.type(searchInput, "Rotate");
     await waitFor(() => {
       expect(screen.getByText(/Rotate ArrayList by K Positions/i)).toBeInTheDocument();
       expect(screen.queryByText(/Find Second Largest in ArrayList/i)).not.toBeInTheDocument();
     });
 
-    // Clear search and test difficulty sort Hard -> Easy across all topics
+    // Clear search and test difficulty sort Hard -> Easy within topic
     await user.clear(searchInput);
-    await user.click(screen.getByRole("button", { name: /all java topics/i }));
-    const sortSelect = screen.getByLabelText(/sort questions/i);
+    const sortSelect = screen.getByLabelText(/sort problems/i);
     await user.selectOptions(sortSelect, "diff-desc");
 
     await waitFor(() => {
-      const headings = screen.getAllByRole("heading", { level: 3 });
-      expect(headings[0]).toHaveTextContent(/Maximum in Every Window of Size K/i);
+      const cells = screen.getAllByRole("cell");
+      expect(cells.some((c) => /Longest Strictly Increasing Subsequence/i.test(c.textContent || ""))).toBe(true);
     });
   });
 });

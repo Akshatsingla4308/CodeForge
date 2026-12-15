@@ -9,6 +9,8 @@ import ws from "ws";
 import { PUBLIC_QUESTIONS } from "../src/data/publicQuestions.js";
 import { PRACTICE_TESTS } from "../src/data/practiceTests.js";
 import { PRIVATE_QUESTION_SOLUTIONS, PRIVATE_TEST_MCQ_KEYS } from "./privateBank.js";
+import { MCQ_POOL_KEYS } from "./packs/mcqPoolKeys.js";
+import { loadGeneratedAttempt, markMemoryAttemptSubmitted, recordUserExposure } from "./examEngine.js";
 
 const PUBLIC_QUESTION_MAP = Object.fromEntries(PUBLIC_QUESTIONS.map((q) => [q.id, q]));
 const PRACTICE_TEST_MAP = Object.fromEntries(PRACTICE_TESTS.map((t) => [t.id, t]));
@@ -124,7 +126,7 @@ export async function runOnJudge0({ sourceCode, language = "Java", stdin = "", r
   throw lastError || new Error("Unknown execution error");
 }
 
-function getSupabaseAdmin() {
+export function getSupabaseAdmin() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey || url.includes("your-project-ref")) return null;
@@ -134,7 +136,7 @@ function getSupabaseAdmin() {
   });
 }
 
-async function verifyAuthenticatedUser(admin, authToken) {
+export async function verifyAuthenticatedUser(admin, authToken) {
   if (!admin) return { user: null, authRequired: false };
   if (!authToken) return { user: null, authRequired: true, error: "Authentication token required." };
   try {
@@ -445,6 +447,7 @@ export function calculateProportionalMarks(passedCount, totalCount, maxMarks) {
 
 export async function evaluatePracticeTestSubmission({
   testId,
+  attemptId = "",
   answers = {},
   timeSpentSeconds = 0,
   autoSubmitted = false,
@@ -456,7 +459,36 @@ export async function evaluatePracticeTestSubmission({
     return { statusCode: 401, payload: { error: authCheck.error } };
   }
 
-  const test = PRACTICE_TEST_MAP[testId];
+  let loadedGenerated = null;
+  let test = null;
+  if (attemptId) {
+    loadedGenerated = await loadGeneratedAttempt({
+      admin,
+      user: authCheck.user,
+      attemptId
+    });
+    if (loadedGenerated?.forbidden) {
+      return { statusCode: 403, payload: { error: "Forbidden: attempt belongs to another student." } };
+    }
+    if (!loadedGenerated) {
+      return { statusCode: 404, payload: { error: `Exam attempt '${attemptId}' not found.` } };
+    }
+    if (loadedGenerated.clientPayload?.isSubmitted) {
+      return { statusCode: 409, payload: { error: "This examination attempt has already been submitted." } };
+    }
+    const cp = loadedGenerated.clientPayload;
+    test = {
+      id: cp.blueprintId || cp.testId,
+      title: cp.title,
+      mode: cp.mode,
+      language: cp.language || "Java",
+      totalMarks: cp.totalMarks,
+      questions: cp.items || []
+    };
+  } else {
+    test = PRACTICE_TEST_MAP[testId];
+  }
+
   if (!test) {
     return { statusCode: 404, payload: { error: `Practice test '${testId}' not found.` } };
   }
@@ -465,7 +497,7 @@ export async function evaluatePracticeTestSubmission({
     test.questions.map(async (tq) => {
       const ans = answers[tq.id] || {};
       if (tq.questionType === "mcq") {
-        const key = PRIVATE_TEST_MCQ_KEYS[tq.id];
+        const key = (tq.mcqId && MCQ_POOL_KEYS[tq.mcqId]) || PRIVATE_TEST_MCQ_KEYS[tq.id];
         const selected =
           typeof ans.selectedOptionIndex === "number" ? ans.selectedOptionIndex : null;
         const isCorrect = key && selected === key.correctIndex;
@@ -612,6 +644,7 @@ export async function evaluatePracticeTestSubmission({
     test.totalMarks > 0 ? Math.round((earnedMarks / test.totalMarks) * 10000) / 100 : 0;
 
   const attemptRecord = {
+    id: attemptId || undefined,
     testId: test.id,
     testTitle: test.title,
     mode: test.mode,
@@ -622,6 +655,14 @@ export async function evaluatePracticeTestSubmission({
     timeSpentSeconds,
     submittedAt: new Date().toISOString(),
     breakdown: {
+      isGenerated: Boolean(loadedGenerated),
+      blueprintId: test.id,
+      testTitle: test.title,
+      mode: test.mode,
+      languageId: loadedGenerated?.clientPayload?.languageId || "java",
+      language: test.language || "Java",
+      durationMinutes: loadedGenerated?.clientPayload?.durationMinutes || 45,
+      totalMarks: test.totalMarks,
       mcqMarksEarned,
       mcqMaxMarks,
       codingMarksEarned: Math.round(codingMarksEarned * 100) / 100,
@@ -630,43 +671,78 @@ export async function evaluatePracticeTestSubmission({
     }
   };
 
+  if (!admin && loadedGenerated?.source === "memory") {
+    markMemoryAttemptSubmitted(attemptId, attemptRecord);
+  }
+
   if (admin && authCheck.user) {
     try {
-      const { data: insertedAttempt } = await admin
-        .from("test_attempts")
-        .insert({
-          user_id: authCheck.user.id,
-          test_id: test.id,
-          status: attemptRecord.status,
-          submitted_at: attemptRecord.submittedAt,
-          time_spent_seconds: timeSpentSeconds,
-          earned_marks: earnedMarks,
-          total_marks: test.totalMarks,
-          percentage,
-          breakdown: attemptRecord.breakdown
-        })
-        .select("id")
-        .single();
-      if (insertedAttempt?.id) {
-        attemptRecord.id = insertedAttempt.id;
-        const answerRows = questionResults.map((qr) => {
-          const rawAns = answers[qr.testQuestionId] || {};
-          return {
-            attempt_id: insertedAttempt.id,
+      if (loadedGenerated?.source === "v2") {
+        await admin
+          .from("generated_exam_attempts")
+          .update({
+            status: attemptRecord.status,
+            submitted_at: attemptRecord.submittedAt,
+            time_spent_seconds: timeSpentSeconds,
+            earned_marks: earnedMarks,
+            percentage,
+            breakdown: attemptRecord.breakdown
+          })
+          .eq("id", attemptId)
+          .eq("user_id", authCheck.user.id);
+
+        await recordUserExposure(admin, authCheck.user.id, test.questions);
+      } else if (loadedGenerated?.source === "v1") {
+        await admin
+          .from("test_attempts")
+          .update({
+            status: attemptRecord.status,
+            submitted_at: attemptRecord.submittedAt,
+            time_spent_seconds: timeSpentSeconds,
+            earned_marks: earnedMarks,
+            total_marks: test.totalMarks,
+            percentage,
+            breakdown: attemptRecord.breakdown
+          })
+          .eq("id", attemptId)
+          .eq("user_id", authCheck.user.id);
+      } else {
+        const { data: insertedAttempt } = await admin
+          .from("test_attempts")
+          .insert({
             user_id: authCheck.user.id,
-            test_question_id: qr.testQuestionId,
-            selected_option_index:
-              qr.questionType === "mcq" ? qr.selectedOptionIndex : null,
-            submitted_code:
-              qr.questionType === "coding" ? String(rawAns.code ?? "") : "",
-            passed_test_cases: qr.questionType === "coding" ? qr.passedHidden || 0 : qr.isCorrect ? 1 : 0,
-            total_test_cases: qr.questionType === "coding" ? qr.totalHidden || 0 : 1,
-            awarded_marks: qr.awardedMarks,
-            evaluation_details: qr
-          };
-        });
-        if (answerRows.length > 0) {
-          await admin.from("test_attempt_answers").insert(answerRows);
+            test_id: test.id,
+            status: attemptRecord.status,
+            submitted_at: attemptRecord.submittedAt,
+            time_spent_seconds: timeSpentSeconds,
+            earned_marks: earnedMarks,
+            total_marks: test.totalMarks,
+            percentage,
+            breakdown: attemptRecord.breakdown
+          })
+          .select("id")
+          .single();
+        if (insertedAttempt?.id) {
+          attemptRecord.id = insertedAttempt.id;
+          const answerRows = questionResults.map((qr) => {
+            const rawAns = answers[qr.testQuestionId] || {};
+            return {
+              attempt_id: insertedAttempt.id,
+              user_id: authCheck.user.id,
+              test_question_id: qr.testQuestionId,
+              selected_option_index:
+                qr.questionType === "mcq" ? qr.selectedOptionIndex : null,
+              submitted_code:
+                qr.questionType === "coding" ? String(rawAns.code ?? "") : "",
+              passed_test_cases: qr.questionType === "coding" ? qr.passedHidden || 0 : qr.isCorrect ? 1 : 0,
+              total_test_cases: qr.questionType === "coding" ? qr.totalHidden || 0 : 1,
+              awarded_marks: qr.awardedMarks,
+              evaluation_details: qr
+            };
+          });
+          if (answerRows.length > 0) {
+            await admin.from("test_attempt_answers").insert(answerRows);
+          }
         }
       }
     } catch {

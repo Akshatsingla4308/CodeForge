@@ -123,10 +123,26 @@ export function useDashboardStats({
         attemptedQuestionIds.includes(q.id) && !solvedSet.has(q.id)
     );
 
+    const starterTopicPriority = {
+      "java-fundamentals": 1,
+      "java-functions-recursion": 2,
+      "java-arrays": 3,
+      "java-strings": 4,
+      "java-oop": 5
+    };
+    const starterPool = [
+      ...safeQuestions
+        .filter((q) => !solvedSet.has(q.id) && q.languageId === "java" && q.difficulty === "Easy")
+        .sort(
+          (a, b) =>
+            (starterTopicPriority[a.topicId] || 50) - (starterTopicPriority[b.topicId] || 50)
+        ),
+      ...safeQuestions.filter(
+        (q) => !solvedSet.has(q.id) && (q.languageId !== "java" || q.difficulty !== "Easy")
+      )
+    ];
     const continuePracticingQuestions = (
-      inProgressQuestions.length > 0
-        ? inProgressQuestions
-        : safeQuestions.filter((q) => !solvedSet.has(q.id))
+      inProgressQuestions.length > 0 ? inProgressQuestions : starterPool
     ).slice(0, 5);
 
     const recentActivity = [...safeSubmissions]
@@ -241,6 +257,23 @@ export function useDashboardStats({
       activityHeatmap.push(weekCells);
     }
 
+    // Calculate current consecutive-day streak ending today or yesterday
+    let streak = 0;
+    for (let offset = 0; offset < 90; offset++) {
+      const checkDate = new Date(today);
+      checkDate.setDate(today.getDate() - offset);
+      const key = toLocalDateKey(checkDate);
+      const dayTotal = (subsByDay[key]?.total || 0) + (testsByDay[key] || 0);
+      if (dayTotal > 0) {
+        streak += 1;
+      } else if (offset === 0) {
+        // Still allow an active streak if today hasn't had a submission yet
+        continue;
+      } else {
+        break;
+      }
+    }
+
     const averageTestScorePct =
       safeAttempts.length > 0
         ? Math.round(
@@ -290,6 +323,7 @@ export function useDashboardStats({
       activityHeatmap,
       maxDailyActivity,
       activeDaysCount,
+      streak,
       performanceNote,
       completedTestsCount: safeAttempts.length,
       averageTestScorePct,

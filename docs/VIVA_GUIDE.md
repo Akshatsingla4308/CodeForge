@@ -43,14 +43,14 @@ React Router v7 (`BrowserRouter`, `Routes`, `Route`) SPA navigation handle karta
 ### 9. Supabase Authentication (`src/lib/supabaseClient.js`, `src/context/AuthContext.jsx`)
 `supabase.auth.signUp()`, `signInWithPassword()`, `signOut()`, `getSession()`, aur `onAuthStateChange()` use hota hai. Jab `.env` configure nahi hota, app honestly **Local Evaluation Preview** badge dikhati hai aur fake Supabase connection claim nahi karti.
 
-### 10. Database Relationships (`supabase/migrations/001_initial_schema.sql`)
-14 normalized PostgreSQL tables hain with Foreign Keys: `profiles -> auth.users`, `topics -> languages`, `questions -> languages/topics`, `test_cases -> questions`, `submissions -> auth.users + questions`, `practice_test_questions -> practice_tests + questions`, `test_attempts -> auth.users + practice_tests`.
+### 10. Database Relationships (`supabase/migrations/001_initial_schema.sql`, `004_topic_reorg_and_exam_pools.sql`)
+`20` normalized PostgreSQL tables hain with Foreign Keys: `profiles -> auth.users`, `topics -> languages` (`31` consolidated topics), `questions -> languages/topics` (`436` coding questions), `test_cases -> questions` (`2,996` cases), `submissions -> auth.users + questions`, `mcq_pool` & `mcq_pool_keys` (`132` Java MCQs), `exam_blueprints` (`8` exam modes), `generated_exam_attempts` / `generated_exam_items` (immutable exam snapshots), and `question_exposure` (anti-repetition tracking) alongside `practice_tests` & `test_attempts`.
 
-### 11. Row Level Security (`supabase/migrations/002_rls_policies.sql`)
-Har table par RLS enabled hai:
-- Students sirf apna `submissions`, `bookmarks`, `saved_code`, aur `test_attempts` (`auth.uid() = user_id`) access kar sakte hain.
-- `test_cases` par policy `is_hidden = FALSE` hai — yaani client SDK se hidden test cases kabhi read nahi ho sakte.
-- `question_solutions` aur `practice_test_mcq_keys` par koi client SELECT policy nahi hai — sirf server `service_role` access kar sakta hai.
+### 11. Row Level Security (`supabase/migrations/002_rls_policies.sql`, `005_pool_rls_and_indexes.sql`)
+Har `20` tables par RLS enabled hai:
+- Students sirf apna `submissions`, `bookmarks`, `saved_code`, `test_attempts`, `generated_exam_attempts`, `generated_exam_items`, aur `question_exposure` (`auth.uid() = user_id`) read kar sakte hain (client INSERT/UPDATE/forged scores blocked).
+- `test_cases` par policy `is_hidden = FALSE` hai — yaani client SDK se `2,134` hidden test cases kabhi read nahi ho sakte.
+- `question_solutions`, `practice_test_mcq_keys`, aur `mcq_pool_keys` par koi client SELECT policy nahi hai — sirf backend `service_role` access kar sakta hai.
 
 ### 12. API Integration (`src/services/executionApi.js`, `server/executionEngine.js`)
 Frontend **Axios** (`axios.create`) with `AbortController` aur timeouts use karta hai `/api/execute`, `/api/submit`, `/api/submit-test` call karne ke liye. Server-side `executionEngine.js` `fetch` + `AbortController` + retry ke saath Judge0 API call karta hai.
@@ -87,16 +87,16 @@ UI mein `lockedHeader` aur `lockedFooter` read-only `<pre>` blocks mein dikhte h
 Browser `eval()` ya fake output kabhi use nahi hota. Server Judge0 (`https://ce.judge0.com`, language ID 91 = OpenJDK 17) par actual container mein code compile aur execute karta hai, `\r\n` normalize karta hai, aur compile/runtime errors detect karta hai.
 
 ### 20. Testing (`jest.config.cjs`, `src/__tests__/*.test.jsx`)
-Jest 29 + React Testing Library 16 se 5 test suites likhe gaye hain covering login validation, protected routes, language/topic navigation, search/sort, locked editor, test result rendering, API retry/failure, dashboard `reduce()` stats, CRUD, aur proportional exam scoring.
+Jest 29 + React Testing Library 16 se `8` test suites (`28` total tests) likhe gaye hain covering login validation, protected routes, 12-topic navigation, lightweight catalog loading, locked editor, dynamic 8-mode pool sampling & anti-repetition (`dynamicExamPool.test.jsx`), exam refresh persistence, API retry/failure, dashboard `reduce()` stats, CRUD, aur proportional exam scoring.
 
 ### 21. Memoization (`src/hooks/useDashboardStats.js`, `src/components/PracticeTopicsPage.jsx`)
 `useMemo` derived stats aur heavy list filtering/sorting ko cache karta hai aur `useCallback` handler references stable rakhta hai.
 
-### 22. Lazy Loading (`src/App.jsx`, `src/components/CodeEditorPanel.jsx`)
-Saare page routes `React.lazy()` + `<Suspense>` se code-split kiye gaye hain (Vite build alag-alag chunks banata hai), aur heavy `@monaco-editor/react` editor bhi lazily load hota hai.
+### 22. Lazy Loading & Catalog Hydration (`src/App.jsx`, `src/data/catalogMeta.js`, `src/data/questionLoader.js`)
+Boot time par sirf `100 KB` lightweight metadata index (`CATALOG_META`, `436` items) load hota hai; poori descriptions, starter templates, aur public test cases sirf `/problem/:questionId` ya `/tests/attempt/:attemptId` open karne par lazily load hote hain (`javaPack1..5`, `pythonPack`, `cppPack`, `cPack`, `jsPack`), aur `@monaco-editor/react` editor bhi lazily load hota hai.
 
 ### 23. Deployment (`vercel.json`, `public/_redirects`, `.env.example`)
-Vercel par `api/execute.js`, `api/submit.js`, `api/submit-test.js` serverless functions deploy hote hain aur `vercel.json` non-API routes (`/((?!api/).*)`) ko `/index.html` par rewrite karta hai (SPA fallback). Secret keys bina `VITE_` prefix ke sirf server environment mein rehti hain.
+Vercel par `api/execute.js`, `api/submit.js`, `api/submit-test.js`, aur `api/exams.js` serverless functions deploy hote hain aur `vercel.json` non-API routes (`/((?!api/).*)`) ko `/index.html` par rewrite karta hai (SPA fallback). Secret keys bina `VITE_` prefix ke sirf server environment mein rehti hain.
 
 ### 24. Motion Animations & `prefers-reduced-motion` (`src/App.jsx`, `src/index.css`)
 `src/App.jsx` poori app ko `<MotionConfig reducedMotion="user">` se wrap karta hai aur har animated UI component `useReducedMotion()` check karta hai. Agar user ke system/OS mein "Reduce Motion" ON ho, toh `motion` aur `.cf-mesh` animations automatically disable ho jaati hain (full accessibility compliance).

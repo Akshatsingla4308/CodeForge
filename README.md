@@ -27,21 +27,19 @@ Many beginners lose time fighting local JDK setups, `Scanner` boilerplate input 
   - Separate **Run Code** (executes visible sample cases with Input/Expected/Actual comparison) and **Submit Code** (evaluates public + protected hidden test cases).
   - Supports **Java (OpenJDK 17)**, **Python 3.11**, **C++ (GCC 14)**, **C (GCC 14)**, and **JavaScript (Node.js 22)**.
   - Handles compilation errors, runtime exceptions, timeouts, cancellation (`AbortController`), and retry.
-- **Structured Language & 32-Topic Java Curriculum:**
-  - Complete Java curriculum spanning 32 topics (Basic I/O, Operators, Conditionals, Loops, Methods, Arrays, Strings, Searching, Sorting, Recursion, OOPs, Exception Handling, ArrayList, LinkedList, List, HashSet, TreeSet, HashMap, TreeMap, Stack, Queue, PriorityQueue, Deque, Collections Framework, Two Pointers, Sliding Window).
-  - 53 verified coding problems (preserving all 10 original problems plus 39 Chitkara-style Java function/OOP questions and 4 dedicated multi-language topic challenges).
-- **Timed Practice Examinations (Independent Prep Mode):**
-  - **CE-Style Practice Tests (25 Marks):** 5 MCQs (1 mark each) + 2 coding problems (5 marks each) + 1 coding problem (10 marks).
-  - **Topic Mini Tests** and **Mixed-Topic Practice Tests**.
-  - Configurable countdown timer, question palette, Save Answer, confirmation modal, auto-submit at `00:00`, server-side scoring, and proportional partial marks on hidden test cases.
-- **Modern Developer UI, Workspace & Analytics:**
-  - **Linear / Cursor-Inspired Workspace (`ProblemWorkspace.jsx`, `CodeEditorPanel.jsx`, `TestCaseResultsPanel.jsx`):** Unified 48px IDE toolbar, draggable split-pane divider (`28%–58%`), `codeforge-zinc` dark Monaco theme, collapsible read-only locked header/main driver strips, and a collapsible bottom Console (`Test Cases` and `Execution Results` tabs with `Accepted — X/Y test cases passed` verdicts).
-  - **Collapsible Sidebar Navigation & Full-Viewport Modes (`Navbar.jsx`, `App.jsx`):** Collapsible left navigation rail (`AppShell`), compact Account dropdown (`Profile & Settings`, `Sign Out`), student-safe RBAC (`Admin` hidden unless authorized), mobile drawer (`<= 1024px`), and full-viewport framing on coding & exam routes.
-  - **Real Data Dashboard Visualizations:** Animated KPI cards (`MetricCard`), 31-tick `PerformanceGauge`, daily/weekly `CodingActivityChart`, 12-week GitHub-style `ActivityHeatmap`, interactive `DifficultyDonut`, topic mastery bars across 5 categorized Java sections, clickable question table (`Problems.jsx`), and `SubmissionTable` — all derived strictly from verified database records via `useDashboardStats()`.
-  - Saved code drafts CRUD (`saved_code`), bookmarks with revision notes CRUD (`bookmarks`), profile updates (`profiles`), and submission history (`submissions`), plus `<MotionConfig reducedMotion="user">` support and `FormattedInlineText` (`src/utils/formatText.jsx`) for safe monospace inline rendering.
-  *(Selected dashboard visualization primitives adapted with attribution from Corbel by Code and Chill — https://codeandchill.store/templates/corbel.)*
-- **Supabase Backend + Row Level Security:**
-  - PostgreSQL schema (`supabase/migrations/001_initial_schema.sql`), strict RLS policies (`supabase/migrations/002_rls_policies.sql`), Edge Functions (`execute-code`, `submit-test`), and complete SQL seed (`supabase/seed.sql`).
+- **Structured Language & Consolidated Topic Curriculum:**
+  - Consolidated curriculum spanning **31 categories across 5 languages**, anchored by **12 major Java categories** (Java Fundamentals, Functions and Recursion, Arrays, Strings, Object-Oriented Programming, Lists, Sets, Maps, Stack and Queue, Searching and Sorting, Problem-Solving Patterns, Exception Handling and Advanced Collections).
+  - **436 verified coding problems** (`220` Java, `66` Python, `55` C++, `55` JavaScript, `40` C; `194` Easy, `184` Medium, `58` Hard) backed by **2,996 test cases** (`862` public + `2,134` protected hidden cases).
+- **Dynamic 8-Mode Practice Examinations & Anti-Repetition Pools:**
+  - Powered by **132 Java MCQs** (`mcq_pool`) + **8 reusable blueprints** (`exam_blueprints`): **CE-Style Mock Test**, **Topic Practice Test**, **Coding Sprint**, **Mixed Challenge**, **Collections Test**, **OOP Test**, **Data Structures & Algorithms**, and **Custom Test Builder**.
+  - Server-side pool generation (`api/exams.js`, `server/examEngine.js`) prevents intra-exam duplicates, de-prioritizes recently exposed problems (`question_exposure`), freezes question sets across page refreshes (`generated_exam_attempts` / `generated_exam_items`), guards against double submission (`409`), and grades MCQs + hidden test cases proportionally on the backend.
+- **Focused Product UI & Fast Initial Load:**
+  - **Ideal Coding Workspace (`ProblemWorkspace.jsx`, `CodeEditorPanel.jsx`, `TestCaseResultsPanel.jsx`):** Compact toolbar, `Main.java` tabs, draggable split-pane divider (`28%–58%`), `codeforge-zinc` dark Monaco theme, collapsible **Locked code** strips, and structured test results (`Accepted — 7/7 test cases passed` / `Wrong Answer — 4/7 test cases passed`).
+  - **Full-Height Sticky Sidebar & `Ctrl+K` Command Palette (`Navbar.jsx`):** Sticky collapsible desktop rail (`100dvh`), responsive mobile drawer (`<= 1024px`), bottom account menu, and role-restricted Admin navigation.
+  - **Lightweight Catalog Architecture (`catalogMeta.js`, `questionLoader.js`):** Metadata-only startup index (`436` items) paired with per-pack lazy loading (`javaPack1..5`, `pythonPack`, `cppPack`, `cPack`, `jsPack`), real student Bento metrics (`useDashboardStats()`), and `12`-week `ActivityHeatmap`.
+  *(UI components inspired by modern developer tools and open community patterns from `21st.dev` and Corbel by Code and Chill.)*
+- **Supabase Backend + Row Level Security (20 Tables):**
+  - Versioned PostgreSQL migrations (`001`–`005`) covering catalog, submissions, exam blueprints, generated exam snapshots, exposure history, strict RLS policies, and performance indexes.
   - Hidden test cases, reference solutions, and MCQ answer keys are blocked from direct client access.
 
 ---
@@ -79,10 +77,12 @@ npm run dev
 ## Supabase Setup
 
 1. Create a free project at [https://supabase.com](https://supabase.com).
-2. Open the **SQL Editor** in Supabase and execute the SQL files in order:
+2. Open the **SQL Editor** in Supabase and execute the SQL migrations in order:
    - `supabase/migrations/001_initial_schema.sql`
    - `supabase/migrations/002_rls_policies.sql`
    - `supabase/migrations/003_table_grants.sql`
+   - `supabase/migrations/004_topic_reorg_and_exam_pools.sql`
+   - `supabase/migrations/005_pool_rls_and_indexes.sql`
 3. Copy Project URL, `anon` public key, and `service_role` secret into `.env` (for local) and Vercel Environment Variables (for production):
    - Browser-exposed (`VITE_*`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
    - Server-only (never prefix with `VITE_`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
@@ -102,36 +102,39 @@ npm run dev
 
 ---
 
-## Database Structure
+## Database Structure (20 Tables)
 
 - `profiles` — student identity (`full_name`, `roll_number`, `semester`, `university`, `role`) linked 1:1 to `auth.users`
-- `languages` — supported compiler runtimes and Judge0 language IDs
-- `topics` — 41 language-specific curriculum modules (including 32 Java topics)
-- `questions` — public question specifications, starter templates, locked header/footer display blocks
-- `test_cases` — `is_hidden = false` readable by authenticated students; `is_hidden = true` blocked by RLS
-- `question_solutions` — private reference solutions & `server_driver_template` (service role only)
+- `languages` — supported runtimes and Judge0 language IDs (`5` languages)
+- `topics` — `31` consolidated categories (`12` Java categories + Python, C++, C, and JavaScript modules)
+- `questions` — `436` public question specs, subtopic tags, starter templates, locked driver blocks
+- `test_cases` — `2,996` total test cases (`862` public readable by students; `2,134` hidden blocked via RLS)
+- `question_solutions` — `436` private reference solutions & `server_driver_template` (service role only)
 - `submissions` — per-student execution results, counts, code snapshots, timestamps
 - `saved_code` — per-student saved drafts (`user_id`, `question_id`, `language` unique)
 - `bookmarks` — per-student bookmarked questions & revision notes
-- `practice_tests` & `practice_test_questions` — exam structures (MCQs + coding)
-- `practice_test_mcq_keys` — protected MCQ answer keys (service role only)
-- `test_attempts` & `test_attempt_answers` — timed exam attempts and score breakdowns
+- `practice_tests`, `practice_test_questions`, `practice_test_mcq_keys` — classic static practice assessments & protected keys
+- `test_attempts`, `test_attempt_answers` — historical & fallback test attempts and evaluation breakdowns
+- `mcq_pool` & `mcq_pool_keys` — `132` Java conceptual MCQs and isolated server-only answer keys/explanations
+- `exam_blueprints` — `8` examination mode definitions & pool configuration JSON
+- `generated_exam_attempts` & `generated_exam_items` — immutable server-generated examination snapshots (survives page refresh cleanly)
+- `question_exposure` — per-student exposure history used to reduce question repetition across exams
 
 ---
 
 ## Application Workflow
 
 1. **Auth:** Student registers (`/register`) or logs in (`/login`) -> session persisted -> `ProtectedRoute` guards private routes.
-2. **Curriculum Navigation:** `/practice` (Languages) -> `/practice/java` (32 Topics + Search/Sort/Paginate) -> `/problem/:questionId` (Monaco Workspace).
-3. **Execution:** `Run Code` -> `/api/execute` -> Server wraps student method in trusted driver -> Judge0 executes public test cases -> returns detailed I/O results. `Submit Code` -> `/api/submit` -> evaluates public + hidden test cases -> saves submission in DB -> Dashboard & Profile metrics update immediately.
-4. **Practice Exams:** `/tests` -> `/tests/:testId` (Countdown timer, MCQ + Coding with locked main methods) -> `/api/submit-test` (server scores MCQs + proportional hidden test marks) -> `/results/:attemptId`.
+2. **Curriculum Navigation:** `/practice` (Languages) -> `/practice/java` (12 major categories) -> `/practice/java/:topic` (dedicated topic problem table) -> `/problem/:questionId` (Monaco Workspace).
+3. **Execution:** `Run` -> `/api/execute` -> Server wraps student method in trusted driver -> Judge0 executes public test cases -> returns detailed I/O results. `Submit` -> `/api/submit` -> evaluates public + hidden test cases -> saves submission in DB -> Dashboard & Profile metrics update immediately.
+4. **Practice Exams:** `/tests` (8 examination modes + Custom Builder) -> `/api/exams` samples pool -> `/tests/attempt/:attemptId` (immutable timer, MCQ + Coding with locked code) -> `/api/submit-test` (server scores MCQs + proportional hidden test marks) -> `/results/:attemptId` and `/tests/history`.
 
 ---
 
 ## Testing & Verification Commands
 
 ```bash
-# Run automated Jest + React Testing Library unit, integration & UI tests
+# Run automated Jest + React Testing Library unit, integration & pool tests (8 suites, 28 tests)
 npm test
 
 # Run linter (Oxlint)
@@ -140,15 +143,12 @@ npm run lint
 # Build production bundle (Vite)
 npm run build
 
-# Verify all 53 reference solutions against Judge0 CE (requires internet)
+# Verify reference solutions against Judge0 CE (requires internet; supports prefix filter)
 npm run verify:bank
 
-# Seed and verify live Supabase tables, RLS policies & two-user isolation (requires .env)
+# Seed and verify all 20 live Supabase tables, RLS policies & two-user isolation (requires .env)
 node scripts/seedSupabase.mjs
 node scripts/verifySupabase.mjs
-
-# Verify 9 Java topics + all error/timeout workspace modes against Judge0
-node scripts/verifyCodingWorkspaceMatrix.mjs
 ```
 
 ---

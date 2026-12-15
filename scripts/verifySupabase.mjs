@@ -45,7 +45,7 @@ const anonClient = createClient(supabaseUrl, anonKey, {
 });
 
 async function main() {
-  console.log("1. Checking all 14 tables & record counts with service_role...");
+  console.log("1. Checking all 20 tables & record counts with service_role...");
   const tables = [
     "profiles",
     "languages",
@@ -60,7 +60,13 @@ async function main() {
     "practice_test_questions",
     "practice_test_mcq_keys",
     "test_attempts",
-    "test_attempt_answers"
+    "test_attempt_answers",
+    "mcq_pool",
+    "mcq_pool_keys",
+    "exam_blueprints",
+    "generated_exam_attempts",
+    "generated_exam_items",
+    "question_exposure"
   ];
   const counts = {};
   for (const table of tables) {
@@ -76,17 +82,29 @@ async function main() {
   counts.hidden_test_cases = hidCount;
   console.log("Record counts:", counts);
 
-  console.log("2. Checking RLS blocks anon access to hidden test cases, solutions & MCQ keys...");
-  const [hiddenRes, solRes, mcqRes] = await Promise.all([
+  console.log("2. Checking RLS blocks anon access to protected & v2 exam tables...");
+  const [hiddenRes, solRes, mcqRes, mcqPoolKeyRes, genAttRes, genItemRes, expRes] = await Promise.all([
     anonClient.from("test_cases").select("id").eq("is_hidden", true),
     anonClient.from("question_solutions").select("question_id"),
-    anonClient.from("practice_test_mcq_keys").select("test_question_id")
+    anonClient.from("practice_test_mcq_keys").select("test_question_id"),
+    anonClient.from("mcq_pool_keys").select("mcq_id"),
+    anonClient.from("generated_exam_attempts").select("id"),
+    anonClient.from("generated_exam_items").select("id"),
+    anonClient.from("question_exposure").select("item_ref_id")
   ]);
 
-  if ((hiddenRes.data || []).length > 0 || (solRes.data || []).length > 0 || (mcqRes.data || []).length > 0) {
+  if (
+    (hiddenRes.data || []).length > 0 ||
+    (solRes.data || []).length > 0 ||
+    (mcqRes.data || []).length > 0 ||
+    (mcqPoolKeyRes.data || []).length > 0 ||
+    (genAttRes.data || []).length > 0 ||
+    (genItemRes.data || []).length > 0 ||
+    (expRes.data || []).length > 0
+  ) {
     throw new Error("SECURITY FAILURE: Anon client was able to read protected rows!");
   }
-  console.log("PASS: Anon client blocked from hidden test cases, solutions, and MCQ keys.");
+  console.log("PASS: Anon client blocked from hidden test cases, solutions, MCQ keys, and v2 exam attempts.");
 
   console.log("3. Creating two disposable auth users to verify cross-user isolation & score-forgery prevention...");
   const suffix = Date.now();
@@ -127,17 +145,34 @@ async function main() {
     }
 
     // User A tries to read hidden test cases, reference solutions, or MCQ answer keys directly
-    const [{ data: authHidden }, solAuthRes, mcqAuthRes] = await Promise.all([
+    const [{ data: authHidden }, solAuthRes, mcqAuthRes, mcqPoolKeyAuthRes] = await Promise.all([
       clientA.from("test_cases").select("*").eq("is_hidden", true),
       clientA.from("question_solutions").select("*"),
-      clientA.from("practice_test_mcq_keys").select("*")
+      clientA.from("practice_test_mcq_keys").select("*"),
+      clientA.from("mcq_pool_keys").select("*")
     ]);
-    if ((authHidden || []).length > 0 || (solAuthRes.data || []).length > 0 || (mcqAuthRes.data || []).length > 0) {
+    if (
+      (authHidden || []).length > 0 ||
+      (solAuthRes.data || []).length > 0 ||
+      (mcqAuthRes.data || []).length > 0 ||
+      (mcqPoolKeyAuthRes.data || []).length > 0
+    ) {
       throw new Error("SECURITY FAILURE: Authenticated student accessed hidden test cases, reference solutions, or MCQ keys!");
     }
 
-    // User A tries to directly forge a submission, test attempt score, or attempt answer via Supabase client
-    const [{ error: forgeSubErr }, { error: forgeAttErr }, { error: forgeAnsErr }] = await Promise.all([
+    // User A reads public v2 pools & questions cleanly
+    const [{ count: authMcqCount, error: authMcqErr }, { count: authBpCount, error: authBpErr }, { count: authQCount, error: authQErr }] =
+      await Promise.all([
+        clientA.from("mcq_pool").select("id", { count: "exact", head: true }),
+        clientA.from("exam_blueprints").select("id", { count: "exact", head: true }),
+        clientA.from("questions").select("id", { count: "exact", head: true })
+      ]);
+    if (authMcqErr || authBpErr || authQErr || authMcqCount !== 132 || authBpCount !== 8 || authQCount < 436) {
+      throw new Error(`Authenticated catalog read mismatch: mcq=${authMcqCount}, blueprints=${authBpCount}, questions=${authQCount}`);
+    }
+
+    // User A tries to directly forge submissions, v1/v2 attempts, items, or exposure rows via Supabase client
+    const [{ error: forgeSubErr }, { error: forgeAttErr }, { error: forgeAnsErr }, { error: forgeGenAttErr }, { error: forgeExpErr }] = await Promise.all([
       clientA.from("submissions").insert({
         user_id: uA.user.id,
         question_id: "java-second-largest-arraylist",
@@ -159,13 +194,47 @@ async function main() {
         user_id: uA.user.id,
         test_question_id: "ce1-mcq-1",
         awarded_marks: 10
+      }),
+      clientA.from("generated_exam_attempts").insert({
+        user_id: uA.user.id,
+        blueprint_id: "bp-ce-style",
+        mode: "ce_style",
+        title: "Forged",
+        language_id: "java",
+        total_marks: 25,
+        earned_marks: 25
+      }),
+      clientA.from("question_exposure").insert({
+        user_id: uA.user.id,
+        item_type: "coding",
+        item_ref_id: "java-second-largest-arraylist",
+        exposure_count: 1
       })
     ]);
-    if (!forgeSubErr || !forgeAttErr || !forgeAnsErr) {
-      throw new Error("SECURITY FAILURE: Authenticated student bypassed server and forged score/submission!");
+    if (!forgeSubErr || !forgeAttErr || !forgeAnsErr || !forgeGenAttErr || !forgeExpErr) {
+      throw new Error("SECURITY FAILURE: Authenticated student bypassed server and forged score/submission/attempt/exposure!");
     }
 
-    console.log("PASS: Cross-user isolation, role escalation prevention, hidden test/solution/MCQ protection, and client score-forgery blocking all verified!");
+    // Verify User B cannot read or tamper with User A's server-created v2 attempt
+    const { data: srvAtt } = await admin
+      .from("generated_exam_attempts")
+      .insert({
+        user_id: uA.user.id,
+        blueprint_id: "bp-ce-style",
+        mode: "ce_style",
+        title: "RLS V2 Attempt",
+        language_id: "java",
+        total_marks: 25
+      })
+      .select("id")
+      .single();
+    const { data: aOwnGen } = await clientA.from("generated_exam_attempts").select("id").eq("id", srvAtt.id);
+    const { data: bOtherGen } = await clientB.from("generated_exam_attempts").select("id").eq("id", srvAtt.id);
+    if ((aOwnGen || []).length !== 1 || (bOtherGen || []).length !== 0) {
+      throw new Error("SECURITY FAILURE: Cross-user isolation failed on generated_exam_attempts!");
+    }
+
+    console.log("PASS: Cross-user isolation, role escalation prevention, v2 pool reads, hidden test/solution/MCQ protection, and client score-forgery blocking all verified!");
   } finally {
     await admin.auth.admin.deleteUser(uA.user.id);
     await admin.auth.admin.deleteUser(uB.user.id);

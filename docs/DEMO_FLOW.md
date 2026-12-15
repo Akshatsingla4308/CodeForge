@@ -3,17 +3,16 @@
 > Follow these exact steps during the PE-III evaluation demonstration on 14 December 2026.
 
 ## Step 1: Landing Page & Authentication (0:00 – 0:35)
-1. Open the Landing Page (`/`) and point out the minimal developer hero (`Master Coding. Ace Your Exams.`), 5 supported language tags, the realistic split **Main.java Workspace Preview** card showing locked driver strips + `Accepted — 7/7 test cases passed`, and 6 platform capability cards.
+1. Open the Landing Page (`/`) and point out the minimal developer hero (`Practice smarter. Code with confidence.`), 5 supported languages (`31` topics · `436` problems), and interactive **Main.java Preview** card showing collapsible locked code + `Accepted — 7/7 test cases passed`.
 2. Open `/register` briefly to demonstrate controlled form validation (blank/invalid email/mismatched password errors).
-3. Switch to `/login` and sign in with your registered Supabase student account (verify the sidebar footer displays **Supabase Live** when `.env` is configured and Sign Out lives inside the topbar **Account menu** dropdown).
+3. Switch to `/login` and sign in with your registered Supabase student account (compact account popover at the bottom of the left sidebar).
 
-## Step 2: Collapsible Navigation & Student Dashboard (0:35 – 1:05)
-1. Show `/dashboard` inside the collapsible `AppShell` sidebar: point out the 4 KPI **MetricCard** tiles (**Questions Solved**, **Submissions**, **Accuracy Rate**, **Practice Tests**), the 31-tick **PerformanceGauge**, **CodingActivityChart** (Daily/Weekly toggle), 12-week **ActivityHeatmap**, and **DifficultyDonut** — every metric derived via `useMemo` + `reduce()` from actual submission records (zero fake stats).
-2. Point out **Language-Wise Progress**, **Java Topic Mastery**, and the **Recent Submissions** table.
+## Step 2: Sticky Sidebar & Student Dashboard (0:35 – 1:05)
+1. Show `/dashboard` inside the full-height sticky `AppShell` sidebar (`LEARN`: Dashboard, Practice, Problems; `ASSESS`: Practice Tests, Test History; `PERSONAL`: Submissions, Bookmarks; `Ctrl+K` Command Search): point out the 4 compact KPI cells (**Problems solved** `of 436`, **Submission accuracy**, **Practice tests**, **Active streak**), **Recommended Starting Problems**, **Focus Topics**, **Languages**, **Coding Activity** (`12`-week `ActivityHeatmap`), and **Practice Assessments** — every metric derived cleanly via `useDashboardStats()`.
 
-## Step 3: Java Categories, ArrayList Topic & Clickable Table (1:05 – 1:35)
-1. Click **Languages** -> **Java** (`/practice/java`) to show all 32 Java topics organized into 5 clear sections (**Java Fundamentals**, **Object-Oriented Programming**, **Collections Framework**, **Data Structures**, **Algorithms**), search box (debounced), and difficulty/status filters.
-2. Open **19. ArrayList** (`/practice/java/java-arraylist`) or `/problems` clickable table (`Status`, `Question`, `Difficulty`, `Topic`, `Marks`, `Bookmark`) and select **Find Second Largest in ArrayList** (`/problem/java-second-largest-arraylist`).
+## Step 3: 12 Consolidated Java Topics, Topic Question Page & Problems Library (1:05 – 1:35)
+1. Click **Practice** -> **Java** (`/practice/java`) to display the **12 major categories** (`220` Java problems) with per-topic progress and zero redundant tables below.
+2. Click **Arrays** (`/practice/java/arrays`) to view all `20` Arrays problems with subtopic chips, search, difficulty filter, and `Topic Practice Test` CTA, or open **Lists** (`/practice/java/lists`) -> `/problem/java-second-largest-arraylist` (`Find Second Largest in ArrayList`).
 
 ## Step 4: Explain Full-Viewport IDE Workspace & Locked Main Method (1:35 – 2:15)
 1. Point out the clean 48px IDE top toolbar (`Back`, title, difficulty, language, bookmark, `Reset`, secondary `Run Code`, primary `Submit Code`, Account dropdown) with zero outer sidebar clutter, plus the draggable center split divider.
@@ -43,10 +42,10 @@
 1. Click **Bookmark**, visit `/bookmarks`, add a quick note, and save.
 2. Visit `/dashboard` or `/submissions` to verify solved count, accuracy %, and code snapshot updated immediately.
 
-## Step 7: Chitkara-Style 25-Mark Practice Exam (3:35 – 4:30)
-1. Navigate to `/tests` and open **CE-Style Java Practice Test 01 (25 Marks)**.
-2. Show the 5×1 MCQ + 2×5 Coding + 1×10 Coding structure, configurable timer, and click **Start Practice Test**.
-3. Answer 1–2 MCQs, show question palette status indicators, switch to Q6 (`Find Second Largest in ArrayList`) showing the locked main method inside exam mode, and click **Submit Examination** -> confirm modal -> show `/results/:attemptId` animated **PerformanceGauge** and question-by-question breakdown.
+## Step 7: Dynamic 8-Mode Practice Exams & Immutable Persistence (3:35 – 4:30)
+1. Navigate to `/tests` to showcase **8 Examination Modes** (**CE-Style Mock Test**, **Coding Sprint**, **Mixed Challenge**, **Collections Test**, **OOP Test**, **Data Structures & Algorithms**, **Topic Practice Test**, and **Custom Test Builder**) drawing randomly from **132 Java MCQs** + **436 verified coding problems** with anti-repetition tracking (`question_exposure`).
+2. Start **CE-Style Mock Test (25 Marks)**: server persists `generated_exam_attempts` + `generated_exam_items` at `/tests/attempt/:attemptId`.
+3. Answer Q1, reload the browser page to confirm the exact same questions & draft restore cleanly, switch to a coding item with collapsed **Locked code**, click **Submit Test** -> `/results/:attemptId` showing scored results and **Test History** (`/tests/history`) preserving both legacy and new attempts.
 
-## Step 8: Show Code Quality & Automated Tests (4:30 – 5:00)
-1. Open terminal or IDE tab showing `npm test` (Jest + RTL suites passing), `npm run build` (lazy-loaded chunks), and `supabase/migrations/` SQL schema + RLS policies.
+## Step 8: Show Code Quality & Verification Results (4:30 – 5:00)
+1. Show `npm test` (`8` suites / `28` passing tests), `npm run build`, and `node scripts/verifySupabase.mjs` verifying all `20` PostgreSQL tables + strict RLS policies (`001`–`005`).

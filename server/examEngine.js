@@ -431,7 +431,22 @@ export function formatClientExamPayload(row, isV2Table = false) {
       draftAnswers: row.breakdown?.draftAnswers || {},
       warnings: row.config?.warnings || [],
       isSubmitted: row.status !== "in_progress",
-      result: row.status !== "in_progress" ? row.breakdown : null
+      result:
+        row.status !== "in_progress"
+          ? {
+              ...(row.breakdown || {}),
+              id: row.id,
+              testId: row.blueprint_id,
+              testTitle: row.title,
+              mode: row.mode,
+              status: row.status,
+              earnedMarks: Number(row.earned_marks || 0),
+              totalMarks: Number(row.total_marks || 0),
+              percentage: Number(row.percentage || 0),
+              timeSpentSeconds: Number(row.time_spent_seconds || 0),
+              submittedAt: row.submitted_at
+            }
+          : null
     };
   }
 
@@ -549,14 +564,42 @@ export async function fetchRecentUserExposure(admin, userId) {
 export async function recordUserExposure(admin, userId, items = []) {
   if (!admin || !userId || !items.length) return;
   try {
-    const rows = [];
-    const now = new Date().toISOString();
+    const keys = [];
     for (const it of items) {
       if (it.questionType === "mcq" && it.mcqId) {
-        rows.push({ user_id: userId, item_type: "mcq", item_ref_id: it.mcqId, last_exposed_at: now });
+        keys.push({ item_type: "mcq", item_ref_id: it.mcqId });
       } else if (it.questionType === "coding" && it.questionId) {
-        rows.push({ user_id: userId, item_type: "coding", item_ref_id: it.questionId, last_exposed_at: now });
+        keys.push({ item_type: "coding", item_ref_id: it.questionId });
       }
+    }
+    if (keys.length === 0) return;
+
+    const refIds = [...new Set(keys.map((k) => k.item_ref_id))];
+    const { data: existingRows } = await admin
+      .from("question_exposure")
+      .select("item_type, item_ref_id, exposure_count")
+      .eq("user_id", userId)
+      .in("item_ref_id", refIds);
+
+    const prevCountMap = new Map();
+    for (const r of existingRows || []) {
+      prevCountMap.set(`${r.item_type}:${r.item_ref_id}`, Number(r.exposure_count || 0));
+    }
+
+    const now = new Date().toISOString();
+    const seenInBatch = new Set();
+    const rows = [];
+    for (const k of keys) {
+      const mapKey = `${k.item_type}:${k.item_ref_id}`;
+      if (seenInBatch.has(mapKey)) continue;
+      seenInBatch.add(mapKey);
+      rows.push({
+        user_id: userId,
+        item_type: k.item_type,
+        item_ref_id: k.item_ref_id,
+        exposure_count: (prevCountMap.get(mapKey) || 0) + 1,
+        last_exposed_at: now
+      });
     }
     if (rows.length > 0) {
       await admin.from("question_exposure").upsert(rows, { onConflict: "user_id,item_type,item_ref_id" });
@@ -594,8 +637,13 @@ export async function createDynamicExamAttempt({
   const expiresAt = new Date(nowMs + generated.config.durationMinutes * 60_000).toISOString();
   const attemptId = crypto.randomUUID();
 
+  const itemsWithIds = generated.items.map((it) => ({
+    ...it,
+    id: crypto.randomUUID()
+  }));
+
   // Strip full descriptions from persisted JSON if we want ultra-compact rows, OR keep clean compact IDs
-  const compactItems = generated.items.map((it) =>
+  const compactItems = itemsWithIds.map((it) =>
     it.questionType === "mcq"
       ? it
       : {
@@ -637,6 +685,7 @@ export async function createDynamicExamAttempt({
 
       if (!v2Attempt.error && v2Attempt.data?.id) {
         const v2Items = compactItems.map((it) => ({
+          id: it.id,
           attempt_id: attemptId,
           item_type: it.questionType,
           source_question_id: it.questionType === "coding" ? it.questionId : null,
@@ -648,7 +697,8 @@ export async function createDynamicExamAttempt({
               ? { mcqPrompt: it.mcqPrompt, mcqOptions: it.mcqOptions, topicId: it.topicId, difficulty: it.difficulty }
               : { title: it.title, topicId: it.topicId, topicName: it.topicName, difficulty: it.difficulty }
         }));
-        await admin.from("generated_exam_items").insert(v2Items);
+        const itemsRes = await admin.from("generated_exam_items").insert(v2Items);
+        if (itemsRes.error) throw itemsRes.error;
         await recordUserExposure(admin, user.id, compactItems);
         persisted = true;
       } else if (v2Attempt.error && !isMissingRelationErr(v2Attempt.error)) {
@@ -714,7 +764,7 @@ export async function createDynamicExamAttempt({
     startedAt,
     expiresAt,
     remainingSeconds: generated.config.durationMinutes * 60,
-    items: generated.items,
+    items: itemsWithIds,
     draftAnswers: {},
     warnings: generated.warnings,
     isSubmitted: false

@@ -45,7 +45,37 @@ ALTER TABLE public.practice_tests
     )
   );
 
--- 3. Upsert the 12 Major Java Topics + Reorganized Multi-Language Topics
+-- 3. Release any legacy slug collisions before upserting consolidated topics
+UPDATE public.topics t
+SET slug = t.slug || '-legacy-' || t.id
+WHERE t.id NOT IN (
+  'java-fundamentals', 'java-functions-recursion', 'java-arrays', 'java-strings',
+  'java-oop', 'java-lists', 'java-sets', 'java-maps', 'java-stack-queue',
+  'java-search-sort', 'java-patterns', 'java-advanced',
+  'python-fundamentals', 'python-lists-tuples', 'python-strings', 'python-dicts-sets', 'python-algorithms',
+  'cpp-fundamentals', 'cpp-arrays-strings', 'cpp-stl-containers', 'cpp-search-sort', 'cpp-patterns',
+  'c-fundamentals', 'c-arrays', 'c-strings', 'c-pointers-algorithms',
+  'js-fundamentals', 'js-arrays', 'js-strings', 'js-maps-sets', 'js-algorithms'
+)
+AND EXISTS (
+  SELECT 1
+  FROM (VALUES
+    ('java', 'java-fundamentals'), ('java', 'functions-and-recursion'), ('java', 'arrays'),
+    ('java', 'strings'), ('java', 'object-oriented-programming'), ('java', 'lists'),
+    ('java', 'sets'), ('java', 'maps'), ('java', 'stack-and-queue'),
+    ('java', 'searching-and-sorting'), ('java', 'problem-solving-patterns'), ('java', 'exception-handling-advanced'),
+    ('python', 'python-fundamentals'), ('python', 'lists-and-matrices'), ('python', 'strings-and-parsing'),
+    ('python', 'dicts-and-sets'), ('python', 'python-algorithms'),
+    ('cpp', 'cpp-fundamentals'), ('cpp', 'cpp-arrays-strings'), ('cpp', 'cpp-stl-containers'),
+    ('cpp', 'cpp-search-sort'), ('cpp', 'cpp-patterns'),
+    ('c', 'c-fundamentals'), ('c', 'c-arrays'), ('c', 'c-strings'), ('c', 'c-pointers-algorithms'),
+    ('javascript', 'es6-fundamentals'), ('javascript', 'js-arrays'), ('javascript', 'js-strings'),
+    ('javascript', 'js-maps-sets'), ('javascript', 'js-algorithms')
+  ) AS target(lang_id, slug)
+  WHERE target.lang_id = t.language_id AND target.slug = t.slug
+);
+
+-- Upsert the 12 Major Java Topics + Reorganized Multi-Language Topics
 INSERT INTO public.topics (id, language_id, name, slug, description, sort_order, icon, difficulty_range)
 VALUES
   -- Java (12 Major Categories)

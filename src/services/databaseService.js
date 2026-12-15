@@ -175,7 +175,7 @@ export async function fetchUserWorkspaceData(userId) {
     };
   }
 
-  const [subRes, bmRes, scRes, taRes] = await Promise.all([
+  const [subRes, bmRes, scRes, taRes, gaRes] = await Promise.all([
     supabase
       .from("submissions")
       .select("*")
@@ -184,8 +184,64 @@ export async function fetchUserWorkspaceData(userId) {
       .limit(100),
     supabase.from("bookmarks").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
     supabase.from("saved_code").select("*").eq("user_id", userId).order("updated_at", { ascending: false }),
-    supabase.from("test_attempts").select("*").eq("user_id", userId).order("started_at", { ascending: false })
+    supabase.from("test_attempts").select("*").eq("user_id", userId).order("started_at", { ascending: false }),
+    supabase
+      .from("generated_exam_attempts")
+      .select("*")
+      .eq("user_id", userId)
+      .order("started_at", { ascending: false })
+      .then((res) => res)
+      .catch(() => ({ data: [], error: null }))
   ]);
+
+  const v1Attempts = (taRes.data || []).map((t) => ({
+    id: t.id,
+    testId: t.test_id,
+    blueprintId: t.breakdown?.blueprintId || t.test_id,
+    testTitle:
+      t.breakdown?.testTitle ||
+      EXAM_BLUEPRINT_MAP[t.breakdown?.blueprintId]?.title ||
+      getPracticeTestById(t.test_id)?.title ||
+      EXAM_BLUEPRINT_MAP[t.test_id]?.title ||
+      t.test_id,
+    mode: t.breakdown?.mode || getPracticeTestById(t.test_id)?.mode || "ce_style",
+    isGenerated: Boolean(t.breakdown?.isGenerated),
+    status: t.status,
+    startedAt: t.started_at,
+    submittedAt: t.submitted_at,
+    timeSpentSeconds: t.time_spent_seconds,
+    earnedMarks: Number(t.earned_marks),
+    totalMarks: Number(t.total_marks),
+    percentage: Number(t.percentage),
+    breakdown: t.breakdown || {}
+  }));
+
+  const v2Attempts = (!gaRes?.error && Array.isArray(gaRes?.data) ? gaRes.data : []).map((g) => ({
+    id: g.id,
+    testId: g.blueprint_id,
+    blueprintId: g.blueprint_id,
+    testTitle: g.title || EXAM_BLUEPRINT_MAP[g.blueprint_id]?.title || g.blueprint_id,
+    mode: g.mode || "ce_style",
+    isGenerated: true,
+    status: g.status,
+    startedAt: g.started_at,
+    submittedAt: g.submitted_at,
+    timeSpentSeconds: g.time_spent_seconds,
+    earnedMarks: Number(g.earned_marks || 0),
+    totalMarks: Number(g.total_marks || 0),
+    percentage: Number(g.percentage || 0),
+    breakdown: g.breakdown || {}
+  }));
+
+  const mergedAttemptsMap = new Map();
+  for (const att of [...v2Attempts, ...v1Attempts]) {
+    if (!mergedAttemptsMap.has(att.id)) {
+      mergedAttemptsMap.set(att.id, att);
+    }
+  }
+  const mergedTestAttempts = [...mergedAttemptsMap.values()].sort(
+    (a, b) => new Date(b.startedAt || 0).getTime() - new Date(a.startedAt || 0).getTime()
+  );
 
   return {
     submissions: (subRes.data || []).map((s) => ({
@@ -217,27 +273,7 @@ export async function fetchUserWorkspaceData(userId) {
       code: c.code,
       updatedAt: c.updated_at
     })),
-    testAttempts: (taRes.data || []).map((t) => ({
-      id: t.id,
-      testId: t.test_id,
-      blueprintId: t.breakdown?.blueprintId || t.test_id,
-      testTitle:
-        t.breakdown?.testTitle ||
-        EXAM_BLUEPRINT_MAP[t.breakdown?.blueprintId]?.title ||
-        getPracticeTestById(t.test_id)?.title ||
-        EXAM_BLUEPRINT_MAP[t.test_id]?.title ||
-        t.test_id,
-      mode: t.breakdown?.mode || getPracticeTestById(t.test_id)?.mode || "ce_style",
-      isGenerated: Boolean(t.breakdown?.isGenerated),
-      status: t.status,
-      startedAt: t.started_at,
-      submittedAt: t.submitted_at,
-      timeSpentSeconds: t.time_spent_seconds,
-      earnedMarks: Number(t.earned_marks),
-      totalMarks: Number(t.total_marks),
-      percentage: Number(t.percentage),
-      breakdown: t.breakdown || {}
-    }))
+    testAttempts: mergedTestAttempts
   };
 }
 

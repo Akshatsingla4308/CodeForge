@@ -510,6 +510,7 @@ export async function evaluatePracticeTestSubmission({
           codingEarned: 0,
           result: {
             testQuestionId: tq.id,
+            mcqId: tq.mcqId || null,
             questionType: "mcq",
             prompt: tq.mcqPrompt,
             selectedOptionIndex: selected,

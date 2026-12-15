@@ -70,7 +70,25 @@ CREATE POLICY "Users read own question exposure"
   TO authenticated
   USING (auth.uid() = user_id);
 
--- 5. Privileges for authenticated role (read catalog/own records only)
+-- 5. Least-privilege grants mirroring 003_table_grants.sql
+GRANT ALL PRIVILEGES ON TABLE
+  public.mcq_pool,
+  public.mcq_pool_keys,
+  public.exam_blueprints,
+  public.generated_exam_attempts,
+  public.generated_exam_items,
+  public.question_exposure
+TO service_role;
+
+REVOKE ALL ON TABLE
+  public.mcq_pool,
+  public.mcq_pool_keys,
+  public.exam_blueprints,
+  public.generated_exam_attempts,
+  public.generated_exam_items,
+  public.question_exposure
+FROM anon;
+
 GRANT SELECT ON TABLE public.mcq_pool TO authenticated;
 GRANT SELECT ON TABLE public.exam_blueprints TO authenticated;
 GRANT SELECT ON TABLE public.generated_exam_attempts TO authenticated;
